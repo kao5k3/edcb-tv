@@ -79,7 +79,8 @@ export function RecordedDialog({ recorded, onClose, onDeleted }: {
         {hasFile === false && <p className="result">録画ファイルがありません（移動か削除されています）。</p>}
         <div className="actions">
           {hasFile
-            ? <a className="watch" href={playUrl(recorded.id)}><Play aria-hidden />再生する</a>
+            // 閉じるのはリンクが開かれた後（先に消すとリンクが働かない）
+            ? <a className="watch" href={playUrl(recorded.id)} onClick={() => setTimeout(onClose)}><Play aria-hidden />再生する</a>
             : <button type="button" disabled><Play aria-hidden />再生する</button>}
           <button type="button" className="danger" onClick={ask}><Trash2 aria-hidden />削除</button>
           <button type="button" onClick={onClose}><X aria-hidden />とじる</button>
