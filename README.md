@@ -30,6 +30,12 @@ TVTest の有効な局から `config.json` を作り直すには、`TVWeb/` で�
 npm run channels -- "C:\TVTest\BonDriver_Splitter.ch2"
 ```
 
+地デジと BS・CS で BonDriver が分かれている場合は、`.ch2` を2つ並べて指定します。
+
+```powershell
+npm run channels -- "C:\TVTest\BonDriver_T.ch2" "C:\TVTest\BonDriver_S.ch2"
+```
+
 ## 画面を作って録画PCに置く
 
 ```powershell
@@ -60,6 +66,8 @@ npm run build
 1. TVTest で視聴できる状態にします。
 2. `TVLauncher` フォルダをコピーします。
 3. `config.ini` の `TVTestPath`、`BonDriver`、`StartUrl` をその PC に合わせます。
+   地デジと BS・CS で BonDriver が分かれている場合は、`BonDriver=地デジ用,BS・CS用` の順に
+   カンマで区切って書きます。「−」「＋」ボタンは、開いている BonDriver の中で局を切り替えます。
    `StartUrl` は HTTPS（ポート 5511）にします。その PC に録画PCの証明書の登録が必要です。
 4. コピーしたフォルダの `install.bat` をダブルクリックします。
 

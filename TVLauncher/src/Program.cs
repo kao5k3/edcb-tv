@@ -46,7 +46,7 @@ namespace TVLauncher
                 // 起動中なら TVTest の /s 指定により、そのウィンドウで選局される
                 ProcessStartInfo info = new ProcessStartInfo(tvtest);
                 info.Arguments = string.Format("{0} /d \"{1}\" /nid {2} /tsid {3} /sid {4}",
-                    Get(config, "Options"), Get(config, "BonDriver"), request.Nid, request.Tsid, request.Sid);
+                    Get(config, "Options"), BonDriver.Choose(Get(config, "BonDriver"), request.Nid), request.Nid, request.Tsid, request.Sid);
                 info.WorkingDirectory = Path.GetDirectoryName(tvtest);
                 info.UseShellExecute = false;
                 Process.Start(info);

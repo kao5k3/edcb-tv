@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -31,6 +32,25 @@ namespace TVLauncher
                 if (n[i] > 65535) return null;
             }
             return new LiveRequest(n[0], n[1], n[2]);
+        }
+    }
+
+    // config.ini の BonDriver から、局に使うものを選ぶ。
+    // 1つならすべての局に使い、2つならカンマ区切りで「地デジ,BS・CS」の順。
+    public static class BonDriver
+    {
+        public static string Choose(string setting, int nid)
+        {
+            List<string> drivers = new List<string>();
+            foreach (string part in (setting ?? "").Split(','))
+            {
+                string s = part.Trim().Trim('"');
+                if (s.Length > 0) drivers.Add(s);
+            }
+            if (drivers.Count == 0 || drivers.Count > 2)
+                throw new FormatException("config.ini の BonDriver は、1つか2つ（地デジ,BS・CS）で指定してください。");
+            bool terrestrial = nid >= 0x7880 && nid <= 0x7FE8;
+            return drivers.Count == 1 || terrestrial ? drivers[0] : drivers[1];
         }
     }
 

@@ -54,5 +54,18 @@ Test-Map 'D:\Videos\a.exe' $null
 Test-Map 'D:\Videos\a".ts' $null
 Test-Map 'C:\a.ts' $null
 
+function Test-BonDriver($setting, $nid, $expected) {
+    $actual = [TVLauncher.BonDriver]::Choose($setting, $nid)
+    if ($actual -cne $expected) { "NG (BonDriver): $setting $nid -> $actual"; $script:failed++ }
+}
+foreach ($nid in 32736, 4, 6) { Test-BonDriver 'A.dll' $nid 'A.dll' }
+Test-BonDriver 'T.dll,S.dll' 0x7880 'T.dll'
+Test-BonDriver 'T.dll,S.dll' 0x7FE8 'T.dll'
+foreach ($nid in 4, 6, 7) { Test-BonDriver 'T.dll,S.dll' $nid 'S.dll' }
+Test-BonDriver ' "C:\a b\T.dll" , "C:\a b\S.dll" ' 4 'C:\a b\S.dll'
+foreach ($bad in '', ',', 'a,b,c') {
+    try { $null = [TVLauncher.BonDriver]::Choose($bad, 4); "NG (BonDriver を受け付けた): $bad"; $failed++ } catch { }
+}
+
 if ($failed) { throw "$failed 件失敗" }
-"OK: $($ok.Count + $ng.Count + 2 + $ngPlay.Count + 2 + $ngHome.Count + 2 + $ngSleep.Count + 1 + $ngFile.Count + 12 + 7) 件"
+"OK: $($ok.Count + $ng.Count + 2 + $ngPlay.Count + 2 + $ngHome.Count + 2 + $ngSleep.Count + 1 + $ngFile.Count + 12 + 7 + 12) 件"
