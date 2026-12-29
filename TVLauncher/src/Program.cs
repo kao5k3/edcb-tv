@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace TVLauncher
+{
+    static class Program
+    {
+        [STAThread]
+        static int Main(string[] args)
+        {
+            LiveRequest request = args.Length == 1 ? LiveRequest.Parse(args[0]) : null;
+            int? play = args.Length == 1 ? PlayRequest.Parse(args[0]) : null;
+            bool home = args.Length == 1 && HomeRequest.Matches(args[0]);
+            bool sleep = args.Length == 1 && SleepRequest.Matches(args[0]);
+            string file = args.Length == 1 ? FileRequest.Parse(args[0]) : null;
+            if (request == null && play == null && file == null && !home && !sleep) return 2;
+
+            try
+            {
+                Dictionary<string, string> config = ReadConfig(
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.ini"));
+                if (sleep)
+                {
+                    Sleep(config);
+                    return 0;
+                }
+                if (home)
+                {
+                    Windows.OpenHome(Get(config, "BrowserPath"), Get(config, "StartUrl"));
+                    return 0;
+                }
+                if (file != null || play != null)
+                {
+                    if (file != null) Player.PlayFile(config, file);
+                    else Player.Play(config, play.Value);
+                    if (IsOn(config, "CloseButton"))
+                        ShowCloseButton("Player", Get(config, "PlayerPath"), HideAfterMs(config), null, false, true);
+                    return 0;
+                }
+                string tvtest = Get(config, "TVTestPath");
+                // 起動中なら TVTest の /s 指定により、そのウィンドウで選局される
+                ProcessStartInfo info = new ProcessStartInfo(tvtest);
+                info.Arguments = string.Format("{0} /d \"{1}\" /nid {2} /tsid {3} /sid {4}",
+                    Get(config, "Options"), Get(config, "BonDriver"), request.Nid, request.Tsid, request.Sid);
+                info.WorkingDirectory = Path.GetDirectoryName(tvtest);
+                info.UseShellExecute = false;
+                Process.Start(info);
+                Windows.ShowTvTest(tvtest);
+
+                if (IsOn(config, "CloseButton"))
+                {
+                    string browser, url;
+                    Action openGuide = null;
+                    if (IsOn(config, "ProgramGuideButton")
+                        && config.TryGetValue("BrowserPath", out browser) && File.Exists(browser)
+                        && config.TryGetValue("StartUrl", out url) && url.Length > 0)
+                        openGuide = delegate { Windows.OpenGuide(browser, url, tvtest); };
+                    ShowCloseButton("TVTest", tvtest, HideAfterMs(config), openGuide, IsOn(config, "ChannelButtons"), false);
+                }
+                return 0;
+            }
+            catch (Exception e)
+            {
+                MessageBox.Show((sleep ? "スリープできませんでした。" : play != null || file != null ? "録画を再生できませんでした。" : "テレビを開けませんでした。") + "\n\n" + e.Message, "TVLauncher",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return 1;
+            }
+        }
+
+        // TVTest、再生ソフト、「テレビ」の画面を閉じてからスリープする。ほかのアプリは閉じない
+        static void Sleep(Dictionary<string, string> config)
+        {
+            Windows.Close(Get(config, "TVTestPath"));
+            string player;
+            if (config.TryGetValue("PlayerPath", out player) && player.Length > 0) Windows.Close(player);
+            Windows.ClosePages(Get(config, "BrowserPath"));
+            if (!Application.SetSuspendState(PowerState.Suspend, false, false))
+                throw new InvalidOperationException("Windows がスリープを受け付けませんでした。");
+        }
+
+        // ボタンを出すプロセスは1つだけ。2回目以降は選局したら終了する
+        static void ShowCloseButton(string name, string path, int hideAfterMs, Action openGuide,
+            bool withChannelButtons, bool fullscreenOnly)
+        {
+            bool first;
+            using (new Mutex(true, @"Local\TVLauncher.CloseButton." + name, out first))
+            {
+                if (!first) return;
+                CloseButton.SetProcessDPIAware();
+                using (CloseButton button = new CloseButton(path, hideAfterMs, openGuide, withChannelButtons, fullscreenOnly))
+                {
+                    button.Start();
+                    Application.Run();
+                }
+            }
+        }
+
+        // 指定がないか 0 以上の数字でなければ 750 ミリ秒（0 は止めるとすぐ消える）
+        static int HideAfterMs(Dictionary<string, string> config)
+        {
+            string value;
+            int ms;
+            return config.TryGetValue("CloseButtonHideMs", out value) && int.TryParse(value, out ms) && ms >= 0 ? ms : 750;
+        }
+
+        // off と書かれていなければ出す
+        static bool IsOn(Dictionary<string, string> config, string key)
+        {
+            string value;
+            return !config.TryGetValue(key, out value) || value != "off";
+        }
+
+        static Dictionary<string, string> ReadConfig(string path)
+        {
+            Dictionary<string, string> config = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
+            {
+                string s = line.Trim();
+                int eq = s.IndexOf('=');
+                if (eq <= 0 || s.StartsWith(";")) continue;
+                config[s.Substring(0, eq).Trim()] = s.Substring(eq + 1).Trim();
+            }
+            return config;
+        }
+
+        public static string Get(Dictionary<string, string> config, string key)
+        {
+            string value;
+            if (!config.TryGetValue(key, out value) || value.Length == 0)
+                throw new InvalidDataException("config.ini に " + key + " がありません。");
+            return value;
+        }
+    }
+}

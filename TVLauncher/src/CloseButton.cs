@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+namespace TVLauncher
+{
+    // TVTest の手前に出す「−」「＋」（チャンネル切り替え）、「番組表」、「とじる」ボタン。
+    // 再生ソフトでは、全画面のときに「とじる」だけを出す。
+    // マウスを動かすと出て、しばらく止めると消える。相手が終了したら自分も終了する。
+    sealed class CloseButton : Form
+    {
+        const int StartupGraceMs = 20000;
+        const int GoneGraceMs = 3000;
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct Rect { public int Left, Top, Right, Bottom; }
+
+        [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
+        [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr window, uint flags);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+
+        readonly string targetPath;
+        readonly int hideAfterMs;
+        readonly Timer timer = new Timer();
+        // 「とじる」の左に並べるボタン。Tag は幅（画面の高さに対する割合の分母）
+        readonly List<Label> leftButtons = new List<Label>();
+        readonly Label closeButton;
+        IntPtr target; // ボタンを重ねているウィンドウ
+        readonly bool fullscreenOnly;
+        readonly Stopwatch sinceMove = new Stopwatch();
+        readonly Stopwatch sinceSeen = Stopwatch.StartNew();
+        Point lastCursor = Cursor.Position;
+        bool seen;
+
+        public CloseButton(string targetPath, int hideAfterMs, Action openGuide, bool withChannelButtons,
+            bool fullscreenOnly)
+        {
+            this.fullscreenOnly = fullscreenOnly;
+            this.hideAfterMs = hideAfterMs;
+            this.targetPath = Path.GetFullPath(targetPath);
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            AutoScaleMode = AutoScaleMode.None;
+
+            Color gray = Color.FromArgb(50, 60, 72);
+            if (openGuide != null)
+            {
+                // TVTest は終了せず、番組表を手前に出す
+                AddLeftButton("番組表", gray, 6, delegate
+                {
+                    Hide();
+                    sinceMove.Reset();
+                    openGuide();
+                });
+            }
+            if (withChannelButtons)
+            {
+                AddLeftButton("−", gray, 9, delegate { SendKey(0x25 /* 左 */, 0x4B); });
+                AddLeftButton("＋", gray, 9, delegate { SendKey(0x27 /* 右 */, 0x4D); });
+            }
+            closeButton = AddButton("× とじる", Color.FromArgb(196, 43, 28), CloseTarget);
+
+            timer.Interval = 100;
+            timer.Tick += delegate { Watch(); };
+        }
+
+        Label AddButton(string text, Color color, Action click)
+        {
+            Label button = new Label();
+            button.Text = text;
+            button.TextAlign = ContentAlignment.MiddleCenter;
+            button.ForeColor = Color.White;
+            button.BackColor = color;
+            button.Cursor = Cursors.Hand;
+            // Click だと連打の2回目がダブルクリック扱いになって抜ける
+            button.MouseUp += delegate(object sender, MouseEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left) click();
+            };
+            Controls.Add(button);
+            return button;
+        }
+
+        void AddLeftButton(string text, Color color, int divisor, Action click)
+        {
+            Label button = AddButton(text, color, click);
+            button.Tag = divisor;
+            leftButtons.Add(button);
+        }
+
+        // TVTest の左右キーと同じ操作を送る
+        void SendKey(int key, int scanCode)
+        {
+            long down = 1 | ((long)scanCode << 16) | (1L << 24);
+            PostMessage(target, 0x0100 /* KEYDOWN */, new IntPtr(key), new IntPtr(down));
+            PostMessage(target, 0x0101 /* KEYUP */, new IntPtr(key), new IntPtr(down | 0xC0000000L));
+        }
+
+        // Form は作った直後には表示せず、タイマーだけを動かす
+        public void Start()
+        {
+            timer.Start();
+        }
+
+        // 相手のウィンドウからフォーカスを奪わない
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams p = base.CreateParams;
+                p.ExStyle |= 0x08000000 /* NOACTIVATE */ | 0x00000080 /* TOOLWINDOW */ | 0x00000008 /* TOPMOST */;
+                return p;
+            }
+        }
+
+        List<Process> FindTarget()
+        {
+            return Windows.FindProcesses(targetPath);
+        }
+
+        void Watch()
+        {
+            List<Process> found = FindTarget();
+            if (found.Count == 0)
+            {
+                Hide();
+                if (sinceSeen.ElapsedMilliseconds > (seen ? GoneGraceMs : StartupGraceMs)) Application.ExitThread();
+                return;
+            }
+            seen = true;
+            sinceSeen.Restart();
+
+            Point cursor = Cursor.Position;
+            if (Math.Abs(cursor.X - lastCursor.X) + Math.Abs(cursor.Y - lastCursor.Y) > (Visible ? 0 : 4)) sinceMove.Restart();
+            lastCursor = cursor;
+            bool active = sinceMove.IsRunning
+                && (sinceMove.ElapsedMilliseconds <= hideAfterMs || (Visible && Bounds.Contains(cursor)));
+
+            // ボタンの上にいる間は、そのまま出しておく
+            if (active && Visible && Bounds.Contains(cursor)) return;
+
+            // マウスが相手のウィンドウの上にあるときだけ出す（前面かどうかは起動のしかたで変わる）
+            IntPtr window = GetAncestor(WindowFromPoint(cursor), 2 /* GA_ROOT */);
+            uint pid;
+            GetWindowThreadProcessId(window, out pid);
+            Rect r;
+            if (!active || !found.Exists(delegate(Process p) { return p.Id == (int)pid; }) || !GetWindowRect(window, out r))
+            {
+                Hide();
+                return;
+            }
+
+            Rectangle screen = Screen.FromHandle(window).Bounds;
+            // ウィンドウ表示のときは、そのウィンドウの「×」で閉じられる
+            if (fullscreenOnly && (r.Right - r.Left < screen.Width || r.Bottom - r.Top < screen.Height)) { Hide(); return; }
+            // メニューや小さなダイアログには重ねない
+            if (r.Right - r.Left < screen.Width / 3) { Hide(); return; }
+            target = window;
+            Place(Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom), screen);
+        }
+
+        // ウィンドウの右上。上端は TVTest のタイトルバーが出るので少し下げる
+        void Place(Rectangle window, Rectangle screen)
+        {
+            Rectangle area = Rectangle.Intersect(window, screen);
+            int height = screen.Height / 12, margin = screen.Height / 18;
+            int closeWidth = screen.Height / 5, gap = screen.Height / 72;
+            int width = closeWidth;
+            foreach (Label button in leftButtons) width += screen.Height / (int)button.Tag + gap;
+            Size size = new Size(width, height);
+            Point location = new Point(area.Right - width - margin, area.Top + margin);
+            if (closeButton.Height != height || Width != width) Arrange(size, screen.Height, gap, closeWidth);
+            Location = location;
+            if (!Visible) Show();
+            SetWindowPos(Handle, new IntPtr(-1) /* TOPMOST */, 0, 0, 0, 0, 0x0013 /* NOSIZE|NOMOVE|NOACTIVATE */);
+        }
+
+        void Arrange(Size size, int screenHeight, int gap, int closeWidth)
+        {
+            Size = size;
+            Font font = new Font("Yu Gothic UI", size.Height * 0.4f, FontStyle.Bold, GraphicsUnit.Pixel);
+            Region region = new Region(Rectangle.Empty);
+            int x = 0;
+            foreach (Label button in leftButtons)
+            {
+                int buttonWidth = screenHeight / (int)button.Tag;
+                button.Bounds = new Rectangle(x, 0, buttonWidth, size.Height);
+                x += buttonWidth + gap;
+            }
+            closeButton.Bounds = new Rectangle(x, 0, closeWidth, size.Height);
+            foreach (Control button in Controls)
+            {
+                button.Font = font;
+                region.Union(button.Bounds);
+            }
+            Region = region; // ボタンの間は透かす
+        }
+
+        void CloseTarget()
+        {
+            Hide();
+            sinceMove.Reset();
+            foreach (Process p in FindTarget()) p.CloseMainWindow();
+        }
+    }
+}

@@ -1,0 +1,7 @@
+# ビルドの出力と、環境ごとの設定（自宅の IP アドレスやパスはコミットしない）
+/dist/
+/TVWeb/node_modules/
+/TVWeb/public/config.json
+/TVWeb/.env.local
+/TVLauncher/config.ini
+/TVLauncher/bin/

@@ -1,0 +1,10 @@
+{
+  "refreshMinutes": 5,
+  "library": { "root": "D:\\Videos" },
+  "guide": { "days": 8, "pixelsPerMinute": 5 },
+  "keyword": { "defaultBat": "シリーズ.bat", "genreBat": { "3": "シリーズ＋副題＋連番.bat", "7": "シリーズ＋副題＋連番.bat" } },
+  "tabs": [
+    { "name": "地デジ", "channels": [{ "name": "NHK総合", "id": "32736-32736-1024" }] },
+    { "name": "BS", "channels": [{ "name": "BS日テレ", "id": "4-16592-141" }] }
+  ]
+}

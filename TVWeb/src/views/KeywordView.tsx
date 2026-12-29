@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useState } from 'react'
+import { deleteKeyword, getKeywords, type Keyword } from '../api/edcb'
+import { KeywordForm } from '../components/KeywordForm'
+import type { AppConfig } from '../config'
+import type { Reserves } from '../useReserves'
+
+/** 左に登録済みの一覧、右に条件と結果。params は番組表から開いたときの初期値 */
+export function KeywordView({ config, reserves, params }: {
+  config: AppConfig
+  reserves: Reserves
+  params: URLSearchParams
+}) {
+  const [keywords, setKeywords] = useState<Keyword[]>()
+  const [error, setError] = useState<string>()
+  const [notice, setNotice] = useState<string>()
+  /** 選んでいる登録内容。undefined なら新規 */
+  const [selected, setSelected] = useState<Keyword>()
+  /** 新規の入力欄を作り直すための番号。番号 0 だけが番組表からの初期値を使う */
+  const [draft, setDraft] = useState(0)
+  /** 削除の確認をしている登録内容 */
+  const [removing, setRemoving] = useState<Keyword>()
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    getKeywords().then(
+      (list) => {
+        setKeywords(list)
+        setError(undefined)
+        // 保存した後は、新しい内容で選び直す
+        setSelected((current) => current && list.find((k) => k.dataID === current.dataID))
+      },
+      (e: Error) => setError(e.message),
+    )
+  }, [])
+  useEffect(load, [load])
+
+  async function remove(k: Keyword) {
+    setBusy(true)
+    setNotice(undefined)
+    try {
+      await deleteKeyword(k.dataID)
+      // 表示中の内容を消したときだけ、新規の入力欄に戻す
+      if (selected?.dataID === k.dataID) {
+        setSelected(undefined)
+        setDraft((n) => n + 1)
+      }
+      setNotice(`「${k.searchInfo.andKey}」のキーワード予約を削除しました。`)
+      await reserves.reload()
+    } catch (e) {
+      setNotice(`削除できませんでした。${(e as Error).message}`)
+    } finally {
+      load()
+      setBusy(false)
+      setRemoving(undefined)
+    }
+  }
+
+  return (
+    <div className="keyword-layout">
+      <aside className="keywords scroll">
+        <button type="button" aria-pressed={!selected}
+          onClick={() => {
+            setSelected(undefined)
+            setNotice(undefined)
+            setDraft((n) => n + 1)
+          }}>
+          ＋ 新しいキーワード
+        </button>
+        <h2>登録済み {keywords && `${keywords.length}件`}</h2>
+        {error && <p>取得できません。（{error}）<button type="button" onClick={load}>もう一度</button></p>}
+        {keywords?.map((k) => (
+          <div key={k.dataID} className="item">
+            <button type="button" aria-pressed={selected?.dataID === k.dataID}
+              className={k.searchInfo.disableFlag ? 'off' : undefined}
+              title={k.searchInfo.andKey}
+              onClick={() => {
+                setSelected(k)
+                setNotice(undefined)
+              }}>
+              <span>{k.searchInfo.andKey || '（キーワードなし）'}</span>
+              {k.searchInfo.disableFlag && <small>無効</small>}
+            </button>
+            <button type="button" className="remove" aria-label={`${k.searchInfo.andKey}を削除`} title="削除"
+              onClick={() => setRemoving(k)}>
+              ×
+            </button>
+          </div>
+        ))}
+      </aside>
+      <div className="keyword-main">
+        {notice && <p className="message result" role="status">{notice}</p>}
+        <KeywordForm key={selected ? `id-${selected.dataID}` : `new-${draft}`}
+          config={config} reserves={reserves} original={selected}
+          params={draft === 0 ? params : new URLSearchParams()}
+          onSaved={load} />
+      </div>
+      {removing && (
+        <div className="overlay">
+          <div className="dialog" role="dialog" aria-modal="true">
+            <h2>「{removing.searchInfo.andKey}」のキーワード予約を削除しますか？元に戻せません。</h2>
+            <div className="actions">
+              <button type="button" className="danger" disabled={busy} onClick={() => remove(removing)}>はい、削除します</button>
+              <button type="button" disabled={busy} onClick={() => setRemoving(undefined)}>いいえ</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
