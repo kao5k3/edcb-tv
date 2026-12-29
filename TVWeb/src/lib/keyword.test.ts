@@ -3,7 +3,7 @@ import { recSettingParams, type RecSetting, type SearchInfo } from '../api/edcb'
 import { conditionError, dateList, defaultBat, keywordFromTitle, keywordHref, notKey, readCondition, searchParams, splitAlternatives, type Condition } from './keyword'
 
 const base: Condition = {
-  andKey: 'ブラタモリ', notWords: '', noRerun: true, titleOnly: true, regExp: false, services: ['1-2-3', '4-5-6'],
+  andKey: 'ブラタモリ', notWords: '', noRerun: true, titleOnly: true, regExp: false, services: ['1-2-3', '4-5-6'], genre: '',
   days: [true, true, true, true, true, true, true], useTime: false, from: '19:00', to: '21:00',
 }
 
@@ -27,6 +27,22 @@ describe('登録済みの内容', () => {
     const c = readCondition(info)
     expect([c.noRerun, c.notWords]).toEqual([true, 'ナビ a(b|c)'])
     expect(searchParams({ ...c, noRerun: false }, info).get('notKey')).toBe('(ナビ|a(b|c))')
+  })
+  it('ジャンル', () => {
+    const c = readCondition(info)
+    expect(c.genre).toBe('3')
+    expect(searchParams({ ...c, genre: '6' }, info).getAll('contentList')).toEqual(['1791'])
+    expect(searchParams({ ...c, genre: '' }, info).getAll('contentList')).toEqual([])
+    expect(searchParams({ ...base, genre: '7' }).getAll('contentList')).toEqual(['2047'])
+  })
+  it('画面で表せないジャンル指定は、選び直すまで残す', () => {
+    const not = { ...info, notContetFlag: true, contentList: [{ content_nibble: 1023 }, { content_nibble: 0x0600 }] }
+    const c = readCondition(not)
+    expect(c.genre).toBe('keep')
+    const kept = searchParams(c, not)
+    expect([kept.getAll('contentList'), kept.get('notContetFlag')]).toEqual([['1023', '1536'], '1'])
+    const changed = searchParams({ ...c, genre: '6' }, not)
+    expect([changed.getAll('contentList'), changed.get('notContetFlag')]).toEqual([['1791'], null])
   })
   it('分け方', () => {
     expect(splitAlternatives('(#2\\d+|#3[0-5]\\d)')).toEqual(['#2\\d+', '#3[0-5]\\d'])

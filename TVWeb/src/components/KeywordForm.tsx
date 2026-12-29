@@ -9,7 +9,7 @@ import { ProgramDialog, type Target } from '../components/ProgramDialog'
 import type { AppConfig } from '../config'
 import { genre, networkTab } from '../lib/guide'
 import {
-  batName, conditionError, defaultBat, readCondition, searchParams, WEEKDAYS, type Condition,
+  batName, conditionError, defaultBat, GENRES, KEEP_GENRE, readCondition, searchParams, WEEKDAYS, type Condition,
 } from '../lib/keyword'
 import { eventKey, isRecording, reserveState, reservesByEvent, stateLabel } from '../lib/reserves'
 import { formatDate, formatTime } from '../lib/time'
@@ -38,6 +38,7 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
   const [keepDates, setKeepDates] = useState(loaded?.keepDates ?? false)
   const [enabled, setEnabled] = useState(!original?.searchInfo.disableFlag)
   const [note, setNote] = useState(original?.searchInfo.note ?? '')
+  const [genreChoice, setGenreChoice] = useState(loaded?.genre ?? params.get('genre') ?? '')
   const [services, setServices] = useState<string[]>(() => {
     if (loaded) return loaded.services
     const one = params.get('service')
@@ -81,7 +82,7 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
   const typedNot = useDebounced(notWords, 500)
   const condition: Condition = {
     andKey: typedKey, notWords: typedNot, noRerun, titleOnly, regExp, services, days, useTime, from, to,
-    notRaw: loaded?.notRaw, keepDates,
+    notRaw: loaded?.notRaw, keepDates, genre: genreChoice,
   }
   const invalid = conditionError(condition, original?.searchInfo.andKey)
   const query = invalid ? '' : searchParams(condition, original?.searchInfo).toString()
@@ -136,14 +137,14 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
         const body = searchParams(condition, original?.searchInfo)
         // メモは検索に関係ないので、保存するときに入れる（空にすると消える）
         body.set('note', note.trim())
+        if (!enabled) body.set('disableFlag', '1')
         if (original) {
-          if (!enabled) body.set('disableFlag', '1')
           await saveKeyword(original.dataID, body, original.recSetting, chosenBat ?? original.recSetting.batFilePath)
         } else await addKeyword(body, await getDefaultRecSetting(), bat)
         // 予約が作られるまで少しかかる
         await new Promise((resolve) => setTimeout(resolve, 2000))
         await reserves.reload()
-        setMessage(original ? '変更を保存しました。' : `「${key}」のキーワード予約を登録しました。`)
+        setMessage(original ? '変更を保存しました。' : `「${key}」のキーワード予約を${enabled ? '' : '無効の状態で'}登録しました。`)
         onSaved()
       }
     } catch (e) {
@@ -182,6 +183,13 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
     <div className="scroll keyword">
       <div className="conditions">
         <div className="line">
+          {check('このキーワード予約を有効にする', enabled, setEnabled)}
+          <span className="space" />
+          <button type="button" className="primary" disabled={!canRegister} onClick={() => setConfirming(true)}>
+            {original ? '変更を保存' : 'このキーワードで予約する'}
+          </button>
+        </div>
+        <div className="line">
           <label className="field wide">
             キーワード
             <input type="text" value={andKey} onChange={(e) => setAndKey(e.target.value)} />
@@ -189,15 +197,20 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
           <button type="button" className="toggle" aria-pressed={regExp} onClick={() => setRegExp(!regExp)}>
             正規表現 {regExp ? 'ON' : 'OFF'}
           </button>
-          <label className="field">
-            除く言葉
-            <input type="text" value={notWords} onChange={(e) => setNotWords(e.target.value)} />
-          </label>
-          <button type="button" className="primary" disabled={!canRegister} onClick={() => setConfirming(true)}>
-            {original ? '変更を保存' : 'このキーワードで予約する'}
-          </button>
         </div>
         <div className="line">
+          <label className="field">
+            NGワード
+            <input type="text" value={notWords} onChange={(e) => setNotWords(e.target.value)} />
+          </label>
+          <label className="field">
+            ジャンル
+            <select value={genreChoice} onChange={(e) => setGenreChoice(e.target.value)}>
+              <option value="">指定なし</option>
+              {loaded?.genre === KEEP_GENRE && <option value={KEEP_GENRE}>E3 で指定した内容</option>}
+              {GENRES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select>
+          </label>
           <label className="field memo">
             メモ
             <input type="text" value={note} onChange={(e) => setNote(e.target.value)} />
@@ -206,7 +219,6 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
         <div className="line">
           {check('再放送を除く', noRerun, setNoRerun)}
           {check('番組名だけで検索', titleOnly, setTitleOnly)}
-          {original && check('このキーワード予約を有効にする', enabled, setEnabled)}
           <span>放送局</span>
           <button type="button" onClick={() => setPicking(true)}>
             {services.length === 1
@@ -299,11 +311,13 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
         <div className="overlay">
           <div className="dialog" role="dialog" aria-modal="true">
             <h2>
-              {original ? '変更を保存しますか？' : `今の ${list.length}件と、今後の放送を予約します。よいですか？`}
+              {original ? '変更を保存しますか？'
+                : enabled ? `今の ${list.length}件と、今後の放送を予約します。よいですか？`
+                  : '無効の状態で登録します（予約はされません）。よいですか？'}
             </h2>
             <div className="actions">
               <button type="button" className="primary" disabled={!canRegister} onClick={register}>
-                {original ? 'はい、保存します' : 'はい、予約します'}
+                {original ? 'はい、保存します' : enabled ? 'はい、予約します' : 'はい、登録します'}
               </button>
               <button type="button" disabled={busy} onClick={() => setConfirming(false)}>いいえ</button>
             </div>

@@ -10,6 +10,8 @@ export interface Condition {
   titleOnly: boolean
   regExp: boolean
   services: string[]
+  /** '' は指定なし、'3' などは大分類、KEEP_GENRE は登録済みの指定をそのまま使う */
+  genre: string
   /** 日曜始まり */
   days: boolean[]
   useTime: boolean
@@ -19,6 +21,25 @@ export interface Condition {
   notRaw?: boolean
   /** 画面で表せない曜日・時間帯の指定を、そのまま使う */
   keepDates?: boolean
+}
+
+/** ジャンルの大分類。値は ARIB の番号 */
+export const GENRES: [string, string][] = [
+  ['0', 'ニュース・報道'], ['1', 'スポーツ'], ['2', '情報・ワイドショー'], ['3', 'ドラマ'], ['4', '音楽'], ['5', 'バラエティ'],
+  ['6', '映画'], ['7', 'アニメ・特撮'], ['8', 'ドキュメンタリー・教養'], ['9', '劇場・公演'], ['10', '趣味・教育'], ['11', '福祉'],
+  ['15', 'その他'],
+]
+
+/** 画面で表せないジャンル指定（複数、中分類、除外など） */
+export const KEEP_GENRE = 'keep'
+
+/** 大分類1つ（中分類はすべて）の指定なら画面で表せる */
+function readGenre(s: SearchInfo): string {
+  if (s.contentList.length === 0) return ''
+  const nibble = s.contentList[0].content_nibble
+  const major = String(nibble >> 8)
+  const simple = s.contentList.length === 1 && !s.notContetFlag && (nibble & 0xff) === 0xff && GENRES.some(([value]) => value === major)
+  return simple ? major : KEEP_GENRE
 }
 
 /** 検索と登録ができる条件か。できないときは理由 */
@@ -119,6 +140,7 @@ export function readCondition(s: SearchInfo): Condition {
     titleOnly: s.titleOnlyFlag,
     regExp: s.regExpFlag,
     services: s.serviceList.map(serviceId),
+    genre: readGenre(s),
     ...(dates ?? readDates([], false)!),
     notRaw: s.regExpFlag,
     keepDates: !dates,
@@ -150,12 +172,14 @@ export function searchParams(c: Condition, base?: SearchInfo): URLSearchParams {
   flag('titleOnlyFlag', c.titleOnly)
   flag('aimaiFlag', base?.aimaiFlag)
   flag('caseFlag', base?.caseFlag)
-  flag('notContetFlag', base?.notContetFlag)
+  const keepGenre = c.genre === KEEP_GENRE || unchanged('genre')
+  flag('notContetFlag', keepGenre && base?.notContetFlag)
   flag('notDateFlag', keepDates && base?.notDateFlag)
   flag('chkRecEnd', base?.chkRecEnd)
   flag('chkRecNoService', base?.chkRecNoService)
   if (base?.note) p.set('note', base.note)
-  for (const g of base?.contentList ?? []) {
+  if (!keepGenre && c.genre) p.append('contentList', String(Number(c.genre) * 256 + 0xff))
+  for (const g of (keepGenre && base?.contentList) || []) {
     // 拡張ジャンルは user_nibble に中身があるので、EDCB の画面と同じ値にして送る
     const extended = g.content_nibble === 0x0e00 ? 0x6000 : g.content_nibble === 0x0e01 ? 0x7000 : 0
     p.append('contentList', String(extended ? extended + (g.user_nibble ?? 0) : g.content_nibble))
