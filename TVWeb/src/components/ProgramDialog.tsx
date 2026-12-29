@@ -19,6 +19,8 @@ export interface Target extends ServiceKey {
   detail?: string
   /** 番組表から開いたときは「キーワード予約」を出す */
   fromGuide?: boolean
+  /** 検索画面から開いたときは、予約一覧と同じく「予約削除」を出す */
+  fromSearch?: boolean
   contentInfoList?: { content_nibble: number }[]
 }
 
@@ -140,7 +142,7 @@ export function ProgramDialog({ target, reserves, now, onClose }: {
             {target.fromGuide && (
               <a className="keyword-link" href={keywordHref({ ...target, genre: genre(target) })}><Search aria-hidden />キーワード予約</a>
             )}
-            {fromList && reserve && !recording && (
+            {(fromList || target.fromSearch) && reserve && !recording && (
               <button type="button" className="danger" disabled={busy} onClick={remove}><Trash2 aria-hidden />予約削除</button>
             )}
             <button type="button" disabled={busy} onClick={onClose}><X aria-hidden />とじる</button>

@@ -295,7 +295,7 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
               )}
               <button type="button" className="row"
                 onClick={() => setTarget({
-                  ...p, title, station, start, end,
+                  ...p, title, station, start, end, fromSearch: true,
                   detail: [p.shortInfo?.text_char, p.extInfo?.text_char].filter(Boolean).join('\n\n'),
                 })}>
                 <span className="when">{formatDate(start)} {formatTime(start)} 〜 {end !== undefined && formatTime(end)}</span>
