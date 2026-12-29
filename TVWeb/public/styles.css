@@ -406,6 +406,11 @@ button.program.disabled,
 .field.wide input {
   flex: 1;
 }
+/* メモは全角16文字くらい */
+.field.memo input {
+  box-sizing: content-box;
+  width: 16em;
+}
 .keyword input,
 .keyword select {
   font: inherit;

@@ -4,6 +4,9 @@ import { KeywordForm } from '../components/KeywordForm'
 import type { AppConfig } from '../config'
 import type { Reserves } from '../useReserves'
 
+/** 一覧などに出す名前。メモがあればメモ */
+const label = (k: Keyword) => k.searchInfo.note || k.searchInfo.andKey
+
 /** 左に登録済みの一覧、右に条件と結果。params は番組表から開いたときの初期値 */
 export function KeywordView({ config, reserves, params }: {
   config: AppConfig
@@ -44,7 +47,7 @@ export function KeywordView({ config, reserves, params }: {
         setSelected(undefined)
         setDraft((n) => n + 1)
       }
-      setNotice(`「${k.searchInfo.andKey}」のキーワード予約を削除しました。`)
+      setNotice(`「${label(k)}」のキーワード予約を削除しました。`)
       await reserves.reload()
     } catch (e) {
       setNotice(`削除できませんでした。${(e as Error).message}`)
@@ -77,10 +80,10 @@ export function KeywordView({ config, reserves, params }: {
                 setSelected(k)
                 setNotice(undefined)
               }}>
-              <span>{k.searchInfo.andKey || '（キーワードなし）'}</span>
+              <span>{label(k) || '（キーワードなし）'}</span>
               {k.searchInfo.disableFlag && <small>無効</small>}
             </button>
-            <button type="button" className="remove" aria-label={`${k.searchInfo.andKey}を削除`} title="削除"
+            <button type="button" className="remove" aria-label={`${label(k)}を削除`} title="削除"
               onClick={() => setRemoving(k)}>
               ×
             </button>
@@ -97,7 +100,7 @@ export function KeywordView({ config, reserves, params }: {
       {removing && (
         <div className="overlay">
           <div className="dialog" role="dialog" aria-modal="true">
-            <h2>「{removing.searchInfo.andKey}」のキーワード予約を削除しますか？元に戻せません。</h2>
+            <h2>「{label(removing)}」のキーワード予約を削除しますか？元に戻せません。</h2>
             <div className="actions">
               <button type="button" className="danger" disabled={busy} onClick={() => remove(removing)}>はい、削除します</button>
               <button type="button" disabled={busy} onClick={() => setRemoving(undefined)}>いいえ</button>

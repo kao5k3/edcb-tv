@@ -37,6 +37,7 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
   const [regExp, setRegExp] = useState(loaded?.regExp ?? false)
   const [keepDates, setKeepDates] = useState(loaded?.keepDates ?? false)
   const [enabled, setEnabled] = useState(!original?.searchInfo.disableFlag)
+  const [note, setNote] = useState(original?.searchInfo.note ?? '')
   const [services, setServices] = useState<string[]>(() => {
     if (loaded) return loaded.services
     const one = params.get('service')
@@ -133,6 +134,8 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
       if (same && !original) setMessage('同じキーワードがすでに登録されています。')
       else {
         const body = searchParams(condition, original?.searchInfo)
+        // メモは検索に関係ないので、保存するときに入れる（空にすると消える）
+        body.set('note', note.trim())
         if (original) {
           if (!enabled) body.set('disableFlag', '1')
           await saveKeyword(original.dataID, body, original.recSetting, chosenBat ?? original.recSetting.batFilePath)
@@ -193,6 +196,12 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
           <button type="button" className="primary" disabled={!canRegister} onClick={() => setConfirming(true)}>
             {original ? '変更を保存' : 'このキーワードで予約する'}
           </button>
+        </div>
+        <div className="line">
+          <label className="field memo">
+            メモ
+            <input type="text" value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
         </div>
         <div className="line">
           {check('再放送を除く', noRerun, setNoRerun)}
