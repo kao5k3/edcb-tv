@@ -36,7 +36,15 @@ npm run channels -- "C:\TVTest\BonDriver_Splitter.ch2"
 npm run channels -- "C:\TVTest\BonDriver_T.ch2" "C:\TVTest\BonDriver_S.ch2"
 ```
 
+## ビルド
+
+`build.bat` をダブルクリックすると、画面（`dist\TV`）と TVLauncher（`TVLauncher\bin\TVLauncher.exe`）の
+テストとビルドをまとめて実行します。インストールや、ほかの PC へのコピーはしません。
+先に `TVWeb/public/config.json` を作っておきます。
+
 ## 画面を作って録画PCに置く
+
+画面だけを作る場合は、次を実行します。
 
 ```powershell
 cd TVWeb
@@ -73,6 +81,18 @@ npm run build
 
 初めて番組をクリックすると、ブラウザーが「TVLauncher を開きますか」と確認します。
 「常に許可する」の欄があれば、チェックを入れてから開きます。
+
+## 変更を反映する
+
+| 変更した場所 | 手順 |
+|---|---|
+| `TVLauncher/` | `build.bat` → `TVLauncher` フォルダを再生PCへコピー → 再生PCで `install.bat` |
+| `TVWeb/` | `build.bat` → `dist\TV` の中身を録画PCの `HttpPublic\TV` へコピー → 「テレビ」の画面で F5 |
+
+- 再生PCで `config.ini` を変えている場合は、コピーで上書きしないようにします
+  （`config.ini` を除いてコピーするか、先に退避します）。
+- 録画PCへは `index.html` を最後にコピーします。
+- 録画PCで `styles.css` や `config.json` を直接編集している場合は、上書きする前に見比べます。
 
 ## 使い方
 
