@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { deleteKeyword, getKeywords, type Keyword } from '../api/edcb'
+import { deleteKeyword, getKeywords, searchPrograms, type Keyword } from '../api/edcb'
 import { KeywordForm } from '../components/KeywordForm'
 import type { AppConfig } from '../config'
+import { readCondition, searchParams } from '../lib/keyword'
 import type { Reserves } from '../useReserves'
 
 /** 一覧などに出す名前。メモがあればメモ */
@@ -36,6 +37,28 @@ export function KeywordView({ config, reserves, params }: {
     )
   }, [])
   useEffect(load, [load])
+
+  /** 登録内容ごとの、今の条件で見つかる番組の数 */
+  const [counts, setCounts] = useState<Record<number, number>>({})
+  useEffect(() => {
+    let current = true
+    // 録画PCに負担をかけないよう、1件ずつ検索する
+    void (async () => {
+      for (const { dataID, searchInfo } of keywords ?? []) {
+        try {
+          const found = await searchPrograms(searchParams(readCondition(searchInfo), searchInfo))
+          if (!current) return
+          setCounts((c) => ({ ...c, [dataID]: found.filter((p) => p.startTime).length }))
+        } catch {
+          // 数えられないものは空欄のままにする
+          if (!current) return
+        }
+      }
+    })()
+    return () => {
+      current = false
+    }
+  }, [keywords])
 
   async function remove(k: Keyword) {
     setBusy(true)
@@ -80,6 +103,9 @@ export function KeywordView({ config, reserves, params }: {
                 setSelected(k)
                 setNotice(undefined)
               }}>
+              <b className={counts[k.dataID] ? 'count' : 'count none'} aria-label={`見つかった番組 ${counts[k.dataID] ?? '?'}件`}>
+                {counts[k.dataID]}
+              </b>
               <span>{label(k) || '（キーワードなし）'}</span>
               {k.searchInfo.disableFlag && <small>無効</small>}
             </button>
