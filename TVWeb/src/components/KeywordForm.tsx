@@ -276,7 +276,7 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
               <ReserveBadge reserve={byEvent.get(eventKey(p))} end={end} now={now} busy={busy} onToggle={toggle} />
               <button type="button" className="row"
                 onClick={() => setTarget({
-                  ...p, title, station, start, end, fromSearch: true,
+                  ...p, title, station, start, end,
                   detail: programDetail(p),
                 })}>
                 <span className="when">{formatDate(start)} {formatTime(start)} 〜 {end !== undefined && formatTime(end)}</span>

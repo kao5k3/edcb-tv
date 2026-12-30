@@ -17,10 +17,8 @@ export interface Target extends ServiceKey {
   start: number
   end?: number
   detail?: string
-  /** 番組表から開いたときは「キーワード予約」を出す */
+  /** 番組表から開いたとき。一覧の画面と違って行にラベルがないので、「無効」などの切り替えも出す */
   fromGuide?: boolean
-  /** 検索画面から開いたときは、予約一覧と同じく「予約削除」を出す */
-  fromSearch?: boolean
   contentInfoList?: { content_nibble: number }[]
 }
 
@@ -60,7 +58,6 @@ export function ProgramDialog({ target, reserves, now, onClose }: {
 
   const reserve = reserves.reserves && find(reserves.reserves)
   const state = reserveState(reserve, target.end, now)
-  const fromList = target.reserveID !== undefined
   const recording = !!reserve && isRecording(reserve, now)
   const onAir = target.start <= now && (target.end === undefined || now < target.end)
 
@@ -156,7 +153,7 @@ export function ProgramDialog({ target, reserves, now, onClose }: {
             {target.fromGuide && (
               <a className="keyword-link" href={keywordHref({ ...target, genre: genre(target) })}><Search aria-hidden />キーワード予約</a>
             )}
-            {(fromList || target.fromSearch) && reserve && !recording && (
+            {!target.fromGuide && reserve && !recording && (
               <button type="button" className="danger" disabled={busy} onClick={remove}><Trash2 aria-hidden />予約削除</button>
             )}
             <button type="button" disabled={busy} onClick={onClose}><X aria-hidden />とじる</button>
