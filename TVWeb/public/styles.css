@@ -72,6 +72,7 @@ button:disabled {
 .toolbar .space {
   flex: 1;
 }
+.tabs button,
 .days button {
   flex: 1;
 }

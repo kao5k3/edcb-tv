@@ -9,13 +9,8 @@ import { useDragScroll } from '../useDragScroll'
 import { useNow, type Reserves } from '../useReserves'
 import { useTab } from '../useTab'
 
-/** 表の始まり（4時）からの時間 */
-const JUMPS = [
-  { name: '朝', hours: 2 },
-  { name: '昼', hours: 8 },
-  { name: '夜', hours: 15 },
-  { name: '深夜', hours: 20 },
-]
+/** 今日以外の日で最初に見せる時刻（6時）。表の始まり（4時）からの時間 */
+const MORNING = 2
 
 /** 週間表示の日数。API が一度に返せるのは 200 時間まで */
 const MAX_WEEK_DAYS = 8
@@ -125,10 +120,8 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
   }, [services, programs, key, week, weekDays, from, tab, config])
   const byEvent = useMemo(() => reservesByEvent(reserves.reserves ?? []), [reserves.reserves])
 
-  /** 表の始まり（4時）からの分で、縦の位置を合わせる */
-  const scrollToMinutes = useCallback((minutes: number) => scroll.current?.scrollTo({ top: minutes * ppm }), [ppm])
-  /** 現在時刻の少し前 */
-  const nowMinutes = () => (Date.now() - today) / 60000 - 20
+  /** 現在時刻の少し前の、縦の位置 */
+  const nowTop = () => ((Date.now() - today) / 60000 - 20) * ppm
 
   // 表が出たら、今日と週間は現在時刻の少し前、他の日は朝から見せる
   const shownKey = columns ? key : undefined
@@ -138,7 +131,7 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
       scroll.current?.scrollTo(back.current.left, back.current.top)
       back.current = undefined
     } else {
-      scroll.current?.scrollTo(0, (week || offset === 0 ? (Date.now() - today) / 60000 - 20 : JUMPS[0].hours * 60) * ppm)
+      scroll.current?.scrollTo(0, week || offset === 0 ? nowTop() : MORNING * 60 * ppm)
     }
     // 表示する内容が変わったときだけ動かす
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -162,7 +155,7 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
 
   return (
     <>
-      <div className="toolbar">
+      <div className={week ? 'toolbar' : 'toolbar tabs'}>
         {week ? (
           <>
             <button type="button" onClick={() => setWeek(undefined)}>← 番組表にもどる</button>
@@ -173,16 +166,16 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
             <button key={t.name} type="button" aria-pressed={i === tab} onClick={() => setTab(i)}>{t.name}</button>
           ))
         )}
-        <span className="space" />
-        {(week || offset === 0) && <button type="button" onClick={() => scrollToMinutes(nowMinutes())}>今</button>}
-        {JUMPS.map((j) => (
-          <button key={j.name} type="button" onClick={() => scrollToMinutes(j.hours * 60)}>{j.name}</button>
-        ))}
       </div>
       {!week && (
         <div className="toolbar days">
           {Array.from({ length: config.guide.days }, (_, i) => (
-            <button key={i} type="button" aria-pressed={i === offset} onClick={() => setOffset(i)}>
+            <button key={i} type="button" aria-pressed={i === offset}
+              onClick={() => {
+                setOffset(i)
+                // 今日を表示中に押したら、現在時刻に戻る（ほかの日からは、表が出たときに移る）
+                if (i === 0 && offset === 0) scroll.current?.scrollTo({ top: nowTop() })
+              }}>
               {i === 0 ? '今日' : i === 1 ? '明日' : formatDate(addDays(today, i))}
             </button>
           ))}

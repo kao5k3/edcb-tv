@@ -58,7 +58,7 @@ export function NowView({ config }: { config: AppConfig }) {
 
   return (
     <>
-      <div className="toolbar">
+      <div className="toolbar tabs">
         {config.tabs.map((t, i) => (
           <button key={t.name} type="button" aria-pressed={i === tab} onClick={() => { setTab(i); scroll.current?.scrollTo(0, 0) }}>
             {t.name}
