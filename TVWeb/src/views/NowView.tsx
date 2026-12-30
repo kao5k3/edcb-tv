@@ -7,15 +7,16 @@ import { epgRangeQuery } from '../lib/time'
 import { useTab } from '../useTab'
 
 const TICK = 15000
+const RETRY = 3000
 
 export function NowView({ config }: { config: AppConfig }) {
   const [tab, setTab] = useTab(config)
   const [services, setServices] = useState<Map<string, Service>>()
   const [programs, setPrograms] = useState<Program[]>([])
   const [now, setNow] = useState(Date.now)
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<Error>()
 
-  // 失敗したときは前の表示を残して、次の更新で取り直す
+  // 失敗したときは前の表示を残して、少し待って取り直す
   const reload = useCallback(async () => {
     try {
       const [serviceList, programList] = await Promise.all([getServices(), getPrograms(epgRangeQuery(new Date(), 3))])
@@ -24,9 +25,17 @@ export function NowView({ config }: { config: AppConfig }) {
       setNow(Date.now())
       setError(undefined)
     } catch (e) {
-      setError((e as Error).message)
+      setError(e as Error)
     }
   }, [])
+
+  // スリープから復帰した直後はネットワークがまだつながっていないので、取れるまで繰り返す。
+  // 失敗のたびに error が別のものになり、次の待ち時間はその失敗から数え直す
+  useEffect(() => {
+    if (!error) return
+    const timer = setTimeout(reload, RETRY)
+    return () => clearTimeout(timer)
+  }, [error, reload])
 
   useEffect(() => {
     void reload()
@@ -58,7 +67,7 @@ export function NowView({ config }: { config: AppConfig }) {
       </div>
       {error && (
         <p className="message">
-          番組の情報を取得できません。録画PCの電源を確認してください。（{error}）
+          番組の情報を取得できません。録画PCの電源を確認してください。（{error.message}）
           <button type="button" onClick={reload}>もう一度</button>
         </p>
       )}
