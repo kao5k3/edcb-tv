@@ -19,6 +19,15 @@ namespace TVLauncher
         [StructLayout(LayoutKind.Sequential)]
         struct Rect { public int Left, Top, Right, Bottom; }
 
+        [StructLayout(LayoutKind.Sequential)]
+        struct GuiThreadInfo
+        {
+            public int Size, Flags;
+            public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+            public Rect CaretRect;
+        }
+
+        [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint threadId, ref GuiThreadInfo info);
         [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
         [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr window, uint flags);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
@@ -153,9 +162,11 @@ namespace TVLauncher
             // マウスが相手のウィンドウの上にあるときだけ出す（前面かどうかは起動のしかたで変わる）
             IntPtr window = GetAncestor(WindowFromPoint(cursor), 2 /* GA_ROOT */);
             uint pid;
-            GetWindowThreadProcessId(window, out pid);
+            uint thread = GetWindowThreadProcessId(window, out pid);
             Rect r;
-            if (!active || !found.Exists(delegate(Process p) { return p.Id == (int)pid; }) || !GetWindowRect(window, out r))
+            // メニュー（右クリックや下のバーから出すもの）を開いている間は、重なるので出さない
+            if (!active || !found.Exists(delegate(Process p) { return p.Id == (int)pid; }) || InMenu(thread)
+                || !GetWindowRect(window, out r))
             {
                 Hide();
                 return;
@@ -164,10 +175,17 @@ namespace TVLauncher
             Rectangle screen = Screen.FromHandle(window).Bounds;
             // ウィンドウ表示のときは、そのウィンドウの「×」で閉じられる
             if (fullscreenOnly && (r.Right - r.Left < screen.Width || r.Bottom - r.Top < screen.Height)) { Hide(); return; }
-            // メニューや小さなダイアログには重ねない
+            // 小さなダイアログなどには重ねない
             if (r.Right - r.Left < screen.Width / 3) { Hide(); return; }
             target = window;
             Place(Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom), screen);
+        }
+
+        static bool InMenu(uint threadId)
+        {
+            GuiThreadInfo info = new GuiThreadInfo();
+            info.Size = Marshal.SizeOf(typeof(GuiThreadInfo));
+            return GetGUIThreadInfo(threadId, ref info) && (info.Flags & 0x4 /* INMENUMODE */) != 0;
         }
 
         // ウィンドウの右上。上端は TVTest のタイトルバーが出るので少し下げる
