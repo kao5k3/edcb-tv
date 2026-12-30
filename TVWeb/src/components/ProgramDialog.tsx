@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Ban, Circle, Play, Search, Trash2, X } from 'lucide-react'
-import { addReserve, deleteReserve, setReserveEnabled, type ServiceKey } from '../api/edcb'
+import { addReserve, deleteReserve, getProgramDetail, setReserveEnabled, type ServiceKey } from '../api/edcb'
 import { genre } from '../lib/guide'
 import { keywordHref } from '../lib/keyword'
 import { liveUrl } from '../lib/launcher'
@@ -32,6 +32,20 @@ export function ProgramDialog({ target, reserves, now, onClose }: {
 }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string>()
+
+  // 予約一覧のデータには番組の説明がないので、開いたときに取得する
+  const [fetched, setFetched] = useState<string>()
+  const { onid, tsid, sid, eid } = target
+  // 時刻指定の予約(eid=65535)は、対応する番組がない
+  const needsDetail = target.detail === undefined && eid !== 65535
+  useEffect(() => {
+    if (!needsDetail) return
+    getProgramDetail({ onid, tsid, sid, eid }).then(
+      setFetched,
+      (e: Error) => setFetched(`番組の説明を取得できません。（${e.message}）`),
+    )
+  }, [needsDetail, onid, tsid, sid, eid])
+  const detail = target.detail ?? fetched
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -112,7 +126,7 @@ export function ProgramDialog({ target, reserves, now, onClose }: {
         {stateLabel[state] && (
           <p className={`badge ${recording ? 'recording' : state}`}>{recording ? '録画中' : stateLabel[state]}</p>
         )}
-        {target.detail && <p className="detail">{target.detail}</p>}
+        {detail && <p className="detail">{detail}</p>}
         {message && <p className="result" role="status">{message}</p>}
         {reserves.error && <p className="result">予約の状態を取得できません。（{reserves.error}）</p>}
 

@@ -67,6 +67,17 @@ export const getPrograms = (rangeQuery: string, tab = 0) =>
 export const getServicePrograms = (id: string, rangeQuery: string) =>
   getList<Program>(`EnumEventInfo?json=1&id=${id}&${rangeQuery}`)
 
+/** 番組の説明。番組情報がないときは空 */
+export async function getProgramDetail(p: ServiceKey & { eid: number }): Promise<string> {
+  // 1件だけを指定すると、配列ではなく番組そのものが返る
+  const body = (await request(`EnumEventInfo?json=1&id=${serviceId(p)}-${p.eid}`)) as Program & { err?: string }
+  if (body.err) throw new Error(errorText(body))
+  return programDetail(body)
+}
+
+export const programDetail = (p: Pick<Program, 'shortInfo' | 'extInfo'>) =>
+  [p.shortInfo?.text_char, p.extInfo?.text_char].filter(Boolean).join('\n\n')
+
 export const getReserves = () => getList<Reserve>('EnumReserveInfo?json=1')
 
 export interface Recorded {

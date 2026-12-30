@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { getPrograms, getServicePrograms, getServices, logoUrl, serviceId, type Program, type Service } from '../api/edcb'
+import { getPrograms, programDetail, getServicePrograms, getServices, logoUrl, serviceId, type Program, type Service } from '../api/edcb'
 import { ProgramDialog, type Target } from '../components/ProgramDialog'
 import type { AppConfig } from '../config'
 import { genre, layoutGuide, networkTab, type Block } from '../lib/guide'
@@ -154,7 +154,7 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
       station: service.service_name,
       start,
       end: program.durationSecond === undefined ? undefined : end,
-      detail: [program.shortInfo?.text_char, program.extInfo?.text_char].filter(Boolean).join('\n\n'),
+      detail: programDetail(program),
     })
 
   const station = week ? services?.get(week) : undefined

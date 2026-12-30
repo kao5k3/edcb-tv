@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   deleteReserve,
   addKeyword, getBatList, getDefaultRecSetting, getKeywords, getServices, saveKeyword, searchPrograms,
-  serviceId, setReserveEnabled, type Keyword, type Program, type Reserve,
+  programDetail, serviceId, setReserveEnabled, type Keyword, type Program, type Reserve,
 } from '../api/edcb'
 import { ChannelPicker } from '../components/ChannelPicker'
 import { ProgramDialog, type Target } from '../components/ProgramDialog'
@@ -296,7 +296,7 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
               <button type="button" className="row"
                 onClick={() => setTarget({
                   ...p, title, station, start, end, fromSearch: true,
-                  detail: [p.shortInfo?.text_char, p.extInfo?.text_char].filter(Boolean).join('\n\n'),
+                  detail: programDetail(p),
                 })}>
                 <span className="when">{formatDate(start)} {formatTime(start)} 〜 {end !== undefined && formatTime(end)}</span>
                 <span className="station">{station}</span>
