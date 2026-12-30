@@ -68,7 +68,7 @@ function Screens({ config }: { config: AppConfig }) {
         <KeywordView key={query ?? ''} config={config} reserves={reserves} params={new URLSearchParams(query)} />
       )}
       {view === '#recorded' && <RecordedView />}
-      {view === '#library' && <LibraryView path={new URLSearchParams(query).get('path') ?? ''} />}
+      {view === '#library' && <LibraryView path={new URLSearchParams(query).get('path')} />}
     </div>
   )
 }

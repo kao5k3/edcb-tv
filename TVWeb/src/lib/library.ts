@@ -19,4 +19,10 @@ export const joinPath = (folder: string, name: string) => (folder ? `${folder}/$
 
 export const parentPath = (path: string) => path.split('/').slice(0, -1).join('/')
 
-export const libraryHref = (path: string) => (path ? `#library?${new URLSearchParams({ path })}` : '#library')
+/** path が空でも付ける。何も付かない '#library'（メニューから開いたとき）と区別するため */
+export const libraryHref = (path: string) => `#library?${new URLSearchParams({ path })}`
+
+const START_FOLDER = 'テレビ'
+
+/** メニューから開いたときに表示するフォルダ。一番上に「テレビ」がなければ一番上のまま */
+export const startPath = (top: Entry[]) => (top.some((e) => e.dir && e.name === START_FOLDER) ? START_FOLDER : '')

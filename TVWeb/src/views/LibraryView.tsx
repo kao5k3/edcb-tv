@@ -2,7 +2,7 @@ import { ArrowLeft, Folder, Play } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { getLibrary } from '../api/edcb'
 import { fileUrl } from '../lib/launcher'
-import { joinPath, libraryHref, parentPath, sortEntries, type Entry, type Order } from '../lib/library'
+import { joinPath, libraryHref, parentPath, sortEntries, startPath, type Entry, type Order } from '../lib/library'
 import { formatDate } from '../lib/time'
 
 const ORDERS: { id: Order; name: string }[] = [
@@ -10,8 +10,12 @@ const ORDERS: { id: Order; name: string }[] = [
   { id: 'name', name: '名前順' },
 ]
 
-/** 録画PCの動画フォルダをたどって再生する。path は起点からの相対（区切りは /） */
-export function LibraryView({ path }: { path: string }) {
+/**
+ * 録画PCの動画フォルダをたどって再生する。path は起点からの相対（区切りは /）。
+ * null はメニューから開いたときで、一番上を読んでから最初に表示するフォルダへ移る。
+ */
+export function LibraryView({ path: requested }: { path: string | null }) {
+  const path = requested ?? ''
   const [order, setOrder] = useState<Order>('new')
   const [loaded, setLoaded] = useState<{ path: string; entries?: Entry[]; error?: string }>()
   const [retry, setRetry] = useState(0)
@@ -23,11 +27,17 @@ export function LibraryView({ path }: { path: string }) {
     setLoaded(undefined)
     scroll.current?.scrollTo(0, 0)
     getLibrary(path).then(
-      (entries) => current && setLoaded({ path, entries }),
+      (entries) => {
+        if (!current) return
+        const start = requested === null ? startPath(entries) : ''
+        // 履歴には残さない（ブラウザの「戻る」で、また同じ場所へ飛ばされないように）
+        if (start) location.replace(libraryHref(start))
+        else setLoaded({ path, entries })
+      },
       (e: Error) => current && setLoaded({ path, error: e.message }),
     )
     return () => { current = false }
-  }, [path, retry])
+  }, [requested, path, retry])
 
   const reload = useCallback(() => setRetry((n) => n + 1), [])
   const here = loaded?.path === path ? loaded : undefined

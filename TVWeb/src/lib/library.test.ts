@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { joinPath, libraryHref, parentPath, sortEntries } from './library'
+import { joinPath, libraryHref, parentPath, sortEntries, startPath } from './library'
 import { fileUrl } from './launcher'
 
 const entry = (name: string, time: number) => ({ name, time, dir: false })
@@ -23,6 +23,17 @@ describe('パス', () => {
     expect(joinPath('テレビ', '教養')).toBe('テレビ/教養')
     expect(parentPath('テレビ/教養')).toBe('テレビ')
     expect(parentPath('テレビ')).toBe('')
+  })
+
+  it('一番上へのリンクは、メニューから開く #library と区別できる', () => {
+    expect(libraryHref('')).toBe('#library?path=')
+  })
+
+  it('メニューから開くと「テレビ」フォルダ。なければ一番上', () => {
+    const folder = (name: string) => ({ name, time: 0, dir: true })
+    expect(startPath([folder('映画'), folder('テレビ')])).toBe('テレビ')
+    expect(startPath([folder('映画'), entry('テレビ', 0)])).toBe('')
+    expect(startPath([])).toBe('')
   })
 
   it('記号を含む名前も、リンクで壊れない', () => {
