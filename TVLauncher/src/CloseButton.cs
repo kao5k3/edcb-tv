@@ -10,7 +10,7 @@ namespace TVLauncher
 {
     // TVTest の手前に出す「番組表」、「−」「＋」（チャンネル切り替え）、「戻る」、「とじる」ボタン。
     // 再生ソフトでは、全画面のときに「とじる」だけを出す。
-    // マウスを動かすと出て、しばらく止めると消える。相手が終了したら自分も終了する。
+    // マウスが右上の近くに入ると出て、そこから出るか、しばらく止めると消える。相手が終了したら自分も終了する。
     sealed class CloseButton : Form
     {
         const int StartupGraceMs = 20000;
@@ -38,6 +38,9 @@ namespace TVLauncher
 
         readonly string targetPath;
         readonly int hideAfterMs;
+        readonly int showDistance;
+        int travel; // ボタンが消えている間に、右上の近くで動かした距離
+        bool wasInCorner = true; // 前回、マウスが右上の近くにあったか
         readonly Timer timer = new Timer();
         // 「とじる」の左に並べるボタン。Tag は幅（画面の高さに対する割合の分母）
         readonly List<Label> leftButtons = new List<Label>();
@@ -49,10 +52,11 @@ namespace TVLauncher
         Point lastCursor = Cursor.Position;
         bool seen;
 
-        public CloseButton(string targetPath, int hideAfterMs, Action openNow, Action openGuide, bool withChannelButtons,
-            bool fullscreenOnly)
+        public CloseButton(string targetPath, int showDistance, int hideAfterMs, Action openNow, Action openGuide,
+            bool withChannelButtons, bool fullscreenOnly)
         {
             this.fullscreenOnly = fullscreenOnly;
+            this.showDistance = showDistance;
             this.hideAfterMs = hideAfterMs;
             this.targetPath = Path.GetFullPath(targetPath);
             FormBorderStyle = FormBorderStyle.None;
@@ -155,7 +159,35 @@ namespace TVLauncher
             sinceSeen.Restart();
 
             Point cursor = Cursor.Position;
-            if (Math.Abs(cursor.X - lastCursor.X) + Math.Abs(cursor.Y - lastCursor.Y) > (Visible ? 0 : 4)) sinceMove.Restart();
+            int distance = Math.Abs(cursor.X - lastCursor.X) + Math.Abs(cursor.Y - lastCursor.Y);
+            bool inCorner = NearTopRight(cursor);
+            if (Visible)
+            {
+                // 右上の近くから出たら消す
+                if (!inCorner && !NearButtons(cursor))
+                {
+                    Hide();
+                    sinceMove.Reset();
+                }
+                else if (distance > 0) sinceMove.Restart();
+                travel = 0;
+            }
+            else if (!inCorner)
+            {
+                travel = 0;
+                sinceMove.Reset();
+            }
+            else
+            {
+                if (distance > 4) travel += distance; // ごく小さい揺れは数えない
+                // 右上の近くに入ったら出す。その中で消えた後は、showDistance 動かしたら出す
+                if ((distance > 0 && !wasInCorner) || (travel > 0 && travel >= showDistance))
+                {
+                    sinceMove.Restart();
+                    travel = 0;
+                }
+            }
+            wasInCorner = inCorner;
             lastCursor = cursor;
             bool active = sinceMove.IsRunning
                 && (sinceMove.ElapsedMilliseconds <= hideAfterMs || (Visible && Bounds.Contains(cursor)));
@@ -190,6 +222,23 @@ namespace TVLauncher
             GuiThreadInfo info = new GuiThreadInfo();
             info.Size = Marshal.SizeOf(typeof(GuiThreadInfo));
             return GetGUIThreadInfo(threadId, ref info) && (info.Flags & 0x4 /* INMENUMODE */) != 0;
+        }
+
+        // マウスの下のウィンドウの右上（ボタンが出る側）の近く。画面の横 1/2、縦 1/4 の範囲
+        static bool NearTopRight(Point cursor)
+        {
+            Rect r;
+            if (!GetWindowRect(GetAncestor(WindowFromPoint(cursor), 2 /* GA_ROOT */), out r)) return false;
+            Rectangle screen = Screen.FromPoint(cursor).Bounds;
+            Rectangle area = Rectangle.Intersect(Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom), screen);
+            return cursor.X >= area.Right - screen.Width / 2 && cursor.Y <= area.Top + screen.Height / 4;
+        }
+
+        // 出ているボタンの周り。ボタンの列が右上の近くの範囲からはみ出す場合があるので、ここにいる間も消さない
+        bool NearButtons(Point cursor)
+        {
+            int margin = Screen.FromPoint(cursor).Bounds.Height / 18;
+            return cursor.X >= Left - margin && cursor.Y <= Bottom + margin;
         }
 
         // ウィンドウの右上。上端は TVTest のタイトルバーが出るので少し下げる

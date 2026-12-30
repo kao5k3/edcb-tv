@@ -39,7 +39,7 @@ namespace TVLauncher
                     if (file != null) Player.PlayFile(config, file);
                     else Player.Play(config, play.Value);
                     if (IsOn(config, "CloseButton"))
-                        ShowCloseButton("Player", Get(config, "PlayerPath"), HideAfterMs(config), null, null, false, true);
+                        ShowCloseButton("Player", Get(config, "PlayerPath"), config, null, null, false, true);
                     return 0;
                 }
                 string tvtest = Get(config, "TVTestPath");
@@ -64,7 +64,7 @@ namespace TVLauncher
                         if (IsOn(config, "ProgramGuideButton"))
                             openGuide = delegate { Windows.OpenView(browser, url, tvtest, "#guide"); };
                     }
-                    ShowCloseButton("TVTest", tvtest, HideAfterMs(config), openNow, openGuide,
+                    ShowCloseButton("TVTest", tvtest, config, openNow, openGuide,
                         IsOn(config, "ChannelButtons"), false);
                 }
                 return 0;
@@ -88,15 +88,16 @@ namespace TVLauncher
         }
 
         // ボタンを出すプロセスは1つだけ。2回目以降は選局したら終了する
-        static void ShowCloseButton(string name, string path, int hideAfterMs, Action openNow, Action openGuide,
-            bool withChannelButtons, bool fullscreenOnly)
+        static void ShowCloseButton(string name, string path, Dictionary<string, string> config,
+            Action openNow, Action openGuide, bool withChannelButtons, bool fullscreenOnly)
         {
             bool first;
             using (new Mutex(true, @"Local\TVLauncher.CloseButton." + name, out first))
             {
                 if (!first) return;
                 CloseButton.SetProcessDPIAware();
-                using (CloseButton button = new CloseButton(path, hideAfterMs, openNow, openGuide, withChannelButtons, fullscreenOnly))
+                using (CloseButton button = new CloseButton(path, Number(config, "CloseButtonShowDistance", 100),
+                    Number(config, "CloseButtonHideMs", 750), openNow, openGuide, withChannelButtons, fullscreenOnly))
                 {
                     button.Start();
                     Application.Run();
@@ -104,12 +105,12 @@ namespace TVLauncher
             }
         }
 
-        // 指定がないか 0 以上の数字でなければ 750 ミリ秒（0 は止めるとすぐ消える）
-        static int HideAfterMs(Dictionary<string, string> config)
+        // 指定がないか 0 以上の数字でなければ fallback
+        static int Number(Dictionary<string, string> config, string key, int fallback)
         {
             string value;
-            int ms;
-            return config.TryGetValue("CloseButtonHideMs", out value) && int.TryParse(value, out ms) && ms >= 0 ? ms : 750;
+            int number;
+            return config.TryGetValue(key, out value) && int.TryParse(value, out number) && number >= 0 ? number : fallback;
         }
 
         // off と書かれていなければ出す
