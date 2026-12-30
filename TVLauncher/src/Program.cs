@@ -72,13 +72,12 @@ namespace TVLauncher
             }
         }
 
-        // TVTest、再生ソフト、「テレビ」の画面を閉じてからスリープする。ほかのアプリは閉じない
+        // TVTest と再生ソフトを閉じてからスリープする。「テレビ」の画面を含め、ほかのアプリは閉じない
         static void Sleep(Dictionary<string, string> config)
         {
             Windows.Close(Get(config, "TVTestPath"));
             string player;
             if (config.TryGetValue("PlayerPath", out player) && player.Length > 0) Windows.Close(player);
-            Windows.ClosePages(Get(config, "BrowserPath"));
             if (!Application.SetSuspendState(PowerState.Suspend, false, false))
                 throw new InvalidOperationException("Windows がスリープを受け付けませんでした。");
         }

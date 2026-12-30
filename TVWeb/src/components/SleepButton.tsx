@@ -3,7 +3,7 @@ import { Power, X } from 'lucide-react'
 import { sleepUrl } from '../lib/launcher'
 import { Dialog } from '../components/Dialog'
 
-const SECONDS = 5
+const SECONDS = 10
 
 /** テレビ関係のアプリを閉じて、この PC をスリープする。実際の操作は TVLauncher が行う */
 export function SleepButton() {
@@ -31,7 +31,7 @@ export function SleepButton() {
       </button>
       {left !== undefined && (
         <Dialog className="countdown" onBackdrop={cancel}>
-          <h2>テレビを終了して、パソコンをスリープします</h2>
+          <h2>パソコンをスリープします<br />マウスの電源を切ってください</h2>
           <p className="count" role="timer">{left}</p>
           <div className="actions">
             <button type="button" onClick={cancel}><X aria-hidden />キャンセル</button>
