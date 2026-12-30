@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Power, X } from 'lucide-react'
 import { sleepUrl } from '../lib/launcher'
+import { Dialog } from '../components/Dialog'
 
 const SECONDS = 5
 
@@ -29,15 +30,13 @@ export function SleepButton() {
         <Power aria-hidden />
       </button>
       {left !== undefined && (
-        <div className="overlay" onClick={cancel}>
-          <div className="dialog countdown" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <h2>テレビを終了して、パソコンをスリープします</h2>
-            <p className="count" role="timer">{left}</p>
-            <div className="actions">
-              <button type="button" onClick={cancel}><X aria-hidden />キャンセル</button>
-            </div>
+        <Dialog className="countdown" onBackdrop={cancel}>
+          <h2>テレビを終了して、パソコンをスリープします</h2>
+          <p className="count" role="timer">{left}</p>
+          <div className="actions">
+            <button type="button" onClick={cancel}><X aria-hidden />キャンセル</button>
           </div>
-        </div>
+        </Dialog>
       )}
     </>
   )

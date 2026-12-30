@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { deleteKeyword, getKeywords, searchPrograms, type Keyword } from '../api/edcb'
+import { Dialog } from '../components/Dialog'
 import { KeywordForm } from '../components/KeywordForm'
 import type { AppConfig } from '../config'
 import { readCondition, searchParams } from '../lib/keyword'
@@ -124,15 +125,13 @@ export function KeywordView({ config, reserves, params }: {
           onSaved={load} />
       </div>
       {removing && (
-        <div className="overlay">
-          <div className="dialog" role="dialog" aria-modal="true">
-            <h2>「{label(removing)}」のキーワード予約を削除しますか？元に戻せません。</h2>
-            <div className="actions">
-              <button type="button" className="danger" disabled={busy} onClick={() => remove(removing)}>はい、削除します</button>
-              <button type="button" disabled={busy} onClick={() => setRemoving(undefined)}>いいえ</button>
-            </div>
+        <Dialog>
+          <h2>「{label(removing)}」のキーワード予約を削除しますか？元に戻せません。</h2>
+          <div className="actions">
+            <button type="button" className="danger" disabled={busy} onClick={() => remove(removing)}>はい、削除します</button>
+            <button type="button" disabled={busy} onClick={() => setRemoving(undefined)}>いいえ</button>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   )

@@ -4,6 +4,7 @@ import {
   programDetail, serviceId, type Keyword, type Program, type Reserve,
 } from '../api/edcb'
 import { ChannelPicker } from '../components/ChannelPicker'
+import { Dialog } from '../components/Dialog'
 import { ProgramDialog, type Target } from '../components/ProgramDialog'
 import { ReserveBadge } from '../components/ReserveBadge'
 import type { AppConfig } from '../config'
@@ -289,21 +290,19 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
       </ul>
 
       {confirming && found && (
-        <div className="overlay">
-          <div className="dialog" role="dialog" aria-modal="true">
-            <h2>
-              {original ? '変更を保存しますか？'
-                : enabled ? `今の ${list.length}件と、今後の放送を予約します。よいですか？`
-                  : '無効の状態で登録します（予約はされません）。よいですか？'}
-            </h2>
-            <div className="actions">
-              <button type="button" className="primary" disabled={!canRegister} onClick={register}>
-                {original ? 'はい、保存します' : enabled ? 'はい、予約します' : 'はい、登録します'}
-              </button>
-              <button type="button" disabled={busy} onClick={() => setConfirming(false)}>いいえ</button>
-            </div>
+        <Dialog>
+          <h2>
+            {original ? '変更を保存しますか？'
+              : enabled ? `今の ${list.length}件と、今後の放送を予約します。よいですか？`
+                : '無効の状態で登録します（予約はされません）。よいですか？'}
+          </h2>
+          <div className="actions">
+            <button type="button" className="primary" disabled={!canRegister} onClick={register}>
+              {original ? 'はい、保存します' : enabled ? 'はい、予約します' : 'はい、登録します'}
+            </button>
+            <button type="button" disabled={busy} onClick={() => setConfirming(false)}>いいえ</button>
           </div>
-        </div>
+        </Dialog>
       )}
       {picking && (
         <ChannelPicker config={config} selected={services} names={nameOf}
