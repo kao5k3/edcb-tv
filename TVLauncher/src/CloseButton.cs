@@ -74,10 +74,10 @@ namespace TVLauncher
             }
             if (withSkipButtons)
             {
-                // MPC-BE の「大きく移動」と同じ操作を送る
-                int seconds = SkipSeconds();
-                AddLeftButton("−" + seconds + "秒", gray, 6, delegate { SendCommand(903 /* 後ろへ */); });
-                AddLeftButton("＋" + seconds + "秒", gray, 6, delegate { SendCommand(904 /* 前へ */); });
+                // MPC-BE の移動と同じ操作を送る。戻しは「中くらいに移動」、送りは「大きく移動」
+                int back = SkipSeconds("JumpDistM", 5), forward = SkipSeconds("JumpDistL", 20);
+                AddLeftButton("−" + back + "秒", gray, 6, delegate { SendCommand(901 /* 後ろへ */); });
+                AddLeftButton("＋" + forward + "秒", gray, 6, delegate { SendCommand(904 /* 前へ */); });
             }
             // 「戻る」の行き先は、画面の「放送中」
             if (openNow != null) AddPageButton("戻る", gray, openNow);
@@ -135,11 +135,11 @@ namespace TVLauncher
             PostMessage(target, 0x0111 /* COMMAND */, new IntPtr(command), IntPtr.Zero);
         }
 
-        // ボタンに書く秒数。MPC-BE の「大きく移動」の設定（ミリ秒）で、読めなければ標準の 20 秒
-        static int SkipSeconds()
+        // ボタンに書く秒数。MPC-BE の移動量の設定（ミリ秒）で、読めなければ標準の秒数
+        static int SkipSeconds(string name, int standard)
         {
-            object value = Registry.GetValue(@"HKEY_CURRENT_USER\Software\MPC-BE\Settings", "JumpDistL", null);
-            return value is int ? (int)value / 1000 : 20;
+            object value = Registry.GetValue(@"HKEY_CURRENT_USER\Software\MPC-BE\Settings", name, null);
+            return value is int ? (int)value / 1000 : standard;
         }
 
         // Form は作った直後には表示せず、タイマーだけを動かす
