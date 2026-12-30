@@ -1,9 +1,8 @@
 ﻿# install.ps1 と autostart.ps1 で追加したものを消す。
 $ErrorActionPreference = 'Stop'
-$exe = Join-Path $PSScriptRoot 'TVLauncher.exe'
 $ini = Join-Path $PSScriptRoot 'config.ini'
-# 「とじる」ボタンが動いているとフォルダを消せないので止める
-Get-Process TVLauncher -ErrorAction SilentlyContinue | Where-Object Path -eq $exe | Stop-Process
+# exe が起動したままだとフォルダを消せないので止める
+& (Join-Path $PSScriptRoot 'stop.ps1')
 $task = Get-ScheduledTask -TaskName 'TVLauncher autostart' -ErrorAction SilentlyContinue
 if ($task) { $task | Unregister-ScheduledTask -Confirm:$false }
 if (Test-Path $ini) {

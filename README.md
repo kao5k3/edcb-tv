@@ -71,12 +71,13 @@ npm run build
 
 ブラウザーは Edge、なければ Chrome を使います（`config.ini` の `BrowserPath` で指定もできます）。
 
-### 電源を入れたときと復帰したときに「テレビ」の画面を出す（再生PCだけ）
+### 自動起動を登録する（再生PCだけ）
 
 `install.bat` のあとで、`autostart-install.bat` をダブルクリックします。開発PCでは実行しません。
 
 - ログオンしたときとスリープから復帰したときに、デスクトップの「テレビ」アイコンと同じ動作をするように、
   タスク スケジューラに「TVLauncher autostart」を登録します（TVTest は起動しません）。
+- 同じタスクで、無操作のときにスリープする監視も起動します。監視は常駐し、登録したときにも始まります。
 - 電源を入れただけで出るようにするには、Windows の自動サインインを設定します。
 
 解除するには、`autostart-uninstall.bat` をダブルクリックします。タスク スケジューラを開き、
@@ -100,9 +101,13 @@ npm run build
 
 | 変更した場所 | 手順 |
 |---|---|
-| `TVLauncher/` | `build.bat` → 再生PCで TVTest と再生ソフトを閉じる → `TVLauncher` フォルダを再生PCへコピー → 再生PCで `install.bat` |
+| `TVLauncher/` | `build.bat` → 再生PCで `stop.bat` → `TVLauncher` フォルダを再生PCへコピー → 再生PCで `autostart-install.bat` |
 | `TVWeb/` | `build.bat` → `dist\TV` の中身を録画PCの `HttpPublic\TV` へコピー → 「テレビ」の画面で F5 |
 
+- `stop.bat` は、起動したままの exe（ボタンと監視）を止めます。`autostart-install.bat` で監視が再開します。
+  `ShortcutName` や `BrowserPath`、`install.ps1` を変えたときは、`autostart-install.bat` の前に
+  `install.bat` も実行します。
+- TVTest の画面を開くボタンや電源ボタンの動きを変えたときは、`TVLauncher` を先に反映します。
 - 再生PCで `config.ini` を変えている場合は、コピーで上書きしないようにします
   （`config.ini` を除いてコピーするか、先に退避します）。
 - 録画PCへは `index.html` を最後にコピーします。
@@ -111,8 +116,12 @@ npm run build
 ## 使い方
 
 - デスクトップの「テレビ」を開き、番組を押します。
-- 右上の「終了してスリープ」を押すと10秒のカウントダウンが始まり（「キャンセル」で中止）、0になるとTVTest・再生ソフトを閉じて
+- 右上の「終了してスリープ」を押すとカウントダウンが始まり（「キャンセル」で中止）、0になるとTVTest・再生ソフトを閉じて
   パソコンをスリープします（「テレビ」の画面を含め、ほかのアプリは閉じません）。
+  秒数は config.ini の `SleepCountdownSeconds`（標準は10秒）で変えられます。
+- 自動起動を登録した PC では、マウスやキーの操作がないまま `IdleSleepSeconds`（標準は7200秒 = 2時間）が過ぎると、
+  テレビの視聴中や録画の再生中でもカウントダウンが始まり、同じようにスリープします。マウスを動かすと中止します。
+  秒数は `IdleSleepCountdownSeconds`（標準は60秒）で変えられます。`IdleSleepSeconds=0` で無効にできます。
 - 局を変えるには、TVTest で切り替えるか、一覧に戻って別の番組を押します。
 - 局を順に切り替えるときは、「とじる」の左の「−」「＋」を押します（`ChannelButtons=off` で消せます）。
 - 「戻る」を押すと「テレビ」の画面の放送中が、「番組表」を押すと番組表が手前に開きます。TVTest は動いたままです

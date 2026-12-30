@@ -582,15 +582,6 @@ button.toggle[aria-pressed="true"] {
   white-space: pre-wrap;
   color: #d4dbe5;
 }
-.dialog.countdown {
-  align-items: center;
-  text-align: center;
-}
-.dialog .count {
-  font-size: 6rem;
-  font-weight: bold;
-  line-height: 1.2;
-}
 /* アイコン（lucide-react）は文字の大きさと色に合わせる */
 .lucide {
   width: 1.1em;

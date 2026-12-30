@@ -83,6 +83,12 @@ namespace TVLauncher
             SetForegroundWindow(window);
         }
 
+        // フォーカスを移さずに、最前面の指定があるウィンドウの中でも手前にする
+        public static void KeepOnTop(IntPtr window)
+        {
+            SetWindowPos(window, new IntPtr(-1) /* TOPMOST */, 0, 0, 0, 0, 0x0013 /* NOSIZE|NOMOVE|NOACTIVATE */);
+        }
+
         // 起動中の TVTest を前面に出す（番組表などの後ろにあると、選局しても見えない）
         public static void ShowTvTest(string tvtestPath)
         {

@@ -18,18 +18,24 @@ namespace TVLauncher
             bool home = args.Length == 1 && HomeRequest.Matches(args[0]);
             bool sleep = args.Length == 1 && SleepRequest.Matches(args[0]);
             string file = args.Length == 1 ? FileRequest.Parse(args[0]) : null;
+            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.ini");
+            // 自動起動のタスクだけが使う指定。画面のリンクは tvlauncher: で始まるので、ここには来ない
+            if (args.Length == 1 && args[0] == "--watch")
+            {
+                IdleWatch.Run(configPath);
+                return 0;
+            }
             if (request == null && play == null && file == null && !home && !sleep) return 2;
 
             try
             {
-                Dictionary<string, string> config = ReadConfig(
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.ini"));
+                Dictionary<string, string> config = ReadConfig(configPath);
                 string configured;
                 if (!config.TryGetValue("BrowserPath", out configured) || configured.Length == 0)
                     config["BrowserPath"] = FindBrowser();
                 if (sleep)
                 {
-                    Sleep(config);
+                    SleepWithCountdown(config);
                     return 0;
                 }
                 if (home)
@@ -99,8 +105,20 @@ namespace TVLauncher
             return "";
         }
 
+        // 画面の電源ボタン。カウントダウンは1つだけ出す
+        static void SleepWithCountdown(Dictionary<string, string> config)
+        {
+            bool first;
+            using (new Mutex(true, @"Local\TVLauncher.SleepCountdown", out first))
+            {
+                if (!first) return;
+                CloseButton.SetProcessDPIAware();
+                if (Countdown.Run(Number(config, "SleepCountdownSeconds", 10), false)) Sleep(config);
+            }
+        }
+
         // TVTest と再生ソフトを閉じてからスリープする。「テレビ」の画面を含め、ほかのアプリは閉じない
-        static void Sleep(Dictionary<string, string> config)
+        public static void Sleep(Dictionary<string, string> config)
         {
             Windows.Close(Get(config, "TVTestPath"));
             string player;
@@ -131,7 +149,7 @@ namespace TVLauncher
         }
 
         // 指定がないか 0 以上の数字でなければ fallback
-        static int Number(Dictionary<string, string> config, string key, int fallback)
+        public static int Number(Dictionary<string, string> config, string key, int fallback)
         {
             string value;
             int number;
@@ -145,7 +163,7 @@ namespace TVLauncher
             return !config.TryGetValue(key, out value) || value != "off";
         }
 
-        static Dictionary<string, string> ReadConfig(string path)
+        public static Dictionary<string, string> ReadConfig(string path)
         {
             Dictionary<string, string> config = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
