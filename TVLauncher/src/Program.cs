@@ -39,7 +39,7 @@ namespace TVLauncher
                     if (file != null) Player.PlayFile(config, file);
                     else Player.Play(config, play.Value);
                     if (IsOn(config, "CloseButton"))
-                        ShowCloseButton("Player", Get(config, "PlayerPath"), HideAfterMs(config), null, false, true);
+                        ShowCloseButton("Player", Get(config, "PlayerPath"), HideAfterMs(config), null, null, false, true);
                     return 0;
                 }
                 string tvtest = Get(config, "TVTestPath");
@@ -55,12 +55,17 @@ namespace TVLauncher
                 if (IsOn(config, "CloseButton"))
                 {
                     string browser, url;
-                    Action openGuide = null;
-                    if (IsOn(config, "ProgramGuideButton")
-                        && config.TryGetValue("BrowserPath", out browser) && File.Exists(browser)
+                    Action openNow = null, openGuide = null;
+                    if (config.TryGetValue("BrowserPath", out browser) && File.Exists(browser)
                         && config.TryGetValue("StartUrl", out url) && url.Length > 0)
-                        openGuide = delegate { Windows.OpenGuide(browser, url, tvtest); };
-                    ShowCloseButton("TVTest", tvtest, HideAfterMs(config), openGuide, IsOn(config, "ChannelButtons"), false);
+                    {
+                        if (IsOn(config, "BackButton"))
+                            openNow = delegate { Windows.OpenView(browser, url, tvtest, "#now"); };
+                        if (IsOn(config, "ProgramGuideButton"))
+                            openGuide = delegate { Windows.OpenView(browser, url, tvtest, "#guide"); };
+                    }
+                    ShowCloseButton("TVTest", tvtest, HideAfterMs(config), openNow, openGuide,
+                        IsOn(config, "ChannelButtons"), false);
                 }
                 return 0;
             }
@@ -83,7 +88,7 @@ namespace TVLauncher
         }
 
         // ボタンを出すプロセスは1つだけ。2回目以降は選局したら終了する
-        static void ShowCloseButton(string name, string path, int hideAfterMs, Action openGuide,
+        static void ShowCloseButton(string name, string path, int hideAfterMs, Action openNow, Action openGuide,
             bool withChannelButtons, bool fullscreenOnly)
         {
             bool first;
@@ -91,7 +96,7 @@ namespace TVLauncher
             {
                 if (!first) return;
                 CloseButton.SetProcessDPIAware();
-                using (CloseButton button = new CloseButton(path, hideAfterMs, openGuide, withChannelButtons, fullscreenOnly))
+                using (CloseButton button = new CloseButton(path, hideAfterMs, openNow, openGuide, withChannelButtons, fullscreenOnly))
                 {
                     button.Start();
                     Application.Run();

@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace TVLauncher
 {
-    // TVTest の手前に出す「−」「＋」（チャンネル切り替え）、「番組表」、「とじる」ボタン。
+    // TVTest の手前に出す「番組表」、「−」「＋」（チャンネル切り替え）、「戻る」、「とじる」ボタン。
     // 再生ソフトでは、全画面のときに「とじる」だけを出す。
     // マウスを動かすと出て、しばらく止めると消える。相手が終了したら自分も終了する。
     sealed class CloseButton : Form
@@ -49,7 +49,7 @@ namespace TVLauncher
         Point lastCursor = Cursor.Position;
         bool seen;
 
-        public CloseButton(string targetPath, int hideAfterMs, Action openGuide, bool withChannelButtons,
+        public CloseButton(string targetPath, int hideAfterMs, Action openNow, Action openGuide, bool withChannelButtons,
             bool fullscreenOnly)
         {
             this.fullscreenOnly = fullscreenOnly;
@@ -61,21 +61,14 @@ namespace TVLauncher
             AutoScaleMode = AutoScaleMode.None;
 
             Color gray = Color.FromArgb(50, 60, 72);
-            if (openGuide != null)
-            {
-                // TVTest は終了せず、番組表を手前に出す
-                AddLeftButton("番組表", gray, 6, delegate
-                {
-                    Hide();
-                    sinceMove.Reset();
-                    openGuide();
-                });
-            }
+            if (openGuide != null) AddPageButton("番組表", gray, openGuide);
             if (withChannelButtons)
             {
                 AddLeftButton("−", gray, 9, delegate { SendKey(0x25 /* 左 */, 0x4B); });
                 AddLeftButton("＋", gray, 9, delegate { SendKey(0x27 /* 右 */, 0x4D); });
             }
+            // 「戻る」の行き先は、画面の「放送中」
+            if (openNow != null) AddPageButton("戻る", gray, openNow);
             closeButton = AddButton("× とじる", Color.FromArgb(196, 43, 28), CloseTarget);
 
             timer.Interval = 100;
@@ -104,6 +97,17 @@ namespace TVLauncher
             Label button = AddButton(text, color, click);
             button.Tag = divisor;
             leftButtons.Add(button);
+        }
+
+        // TVTest は終了せず、「テレビ」の画面を手前に出すボタン
+        void AddPageButton(string text, Color color, Action open)
+        {
+            AddLeftButton(text, color, 6, delegate
+            {
+                Hide();
+                sinceMove.Reset();
+                open();
+            });
         }
 
         // TVTest の左右キーと同じ操作を送る

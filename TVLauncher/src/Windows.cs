@@ -27,17 +27,17 @@ namespace TVLauncher
         /// <summary>画面の index.html の title。アプリ表示のウィンドウ名になる。</summary>
         const string PageTitle = "テレビ";
 
-        // 「テレビ」の画面の番組表を手前に開く。開いている画面は外から切り替えられないので、
-        // いったん閉じて、番組表を指定して開き直す。
-        public static void OpenGuide(string browserPath, string startUrl, string tvtestPath)
+        // 「テレビ」の画面を手前に開く。view は開く画面（#now や #guide）。開いている画面は外から
+        // 切り替えられないので、いったん閉じて、画面を指定して開き直す。
+        public static void OpenView(string browserPath, string startUrl, string tvtestPath, string view)
         {
-            // 全画面の TVTest は最前面の指定になっていて番組表が隠れるので、指定を外す
+            // 全画面の TVTest は最前面の指定になっていて画面が隠れるので、指定を外す
             foreach (Process p in FindProcesses(tvtestPath))
                 foreach (IntPtr window in VisibleWindows(p.Id))
                     SetWindowPos(window, new IntPtr(-2) /* NOTOPMOST */, 0, 0, 0, 0, 0x0013 /* NOSIZE|NOMOVE|NOACTIVATE */);
 
             ClosePages(browserPath);
-            OpenPage(browserPath, startUrl.Split('#')[0] + "#guide");
+            OpenPage(browserPath, startUrl.Split('#')[0] + view);
         }
 
         // 「テレビ」の画面を閉じて、閉じ終わるまで少し待つ
