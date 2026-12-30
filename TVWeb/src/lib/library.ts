@@ -5,14 +5,16 @@ export interface Entry {
   time: number
 }
 
-export type Order = 'new' | 'name'
+export type Order = 'new' | 'old' | 'name' | 'nameDesc'
 
 /** 「#9」の次が「#10」になるように、数字は数として比べる */
 const collator = new Intl.Collator('ja', { numeric: true })
 
-/** 新しい順で、時刻が同じものは名前順。フォルダもファイルも同じ並べ方にする */
+/** 新しい順と古い順で、時刻が同じものは名前順。フォルダもファイルも同じ並べ方にする */
 export function sortEntries(entries: Entry[], order: Order): Entry[] {
-  return [...entries].sort((a, b) => (order === 'new' ? b.time - a.time : 0) || collator.compare(a.name, b.name))
+  const byTime = { new: -1, old: 1, name: 0, nameDesc: 0 }[order]
+  const byName = order === 'nameDesc' ? -1 : 1
+  return [...entries].sort((a, b) => byTime * (a.time - b.time) || byName * collator.compare(a.name, b.name))
 }
 
 export const joinPath = (folder: string, name: string) => (folder ? `${folder}/${name}` : name)

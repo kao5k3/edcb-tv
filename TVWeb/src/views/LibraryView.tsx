@@ -5,9 +5,10 @@ import { fileUrl } from '../lib/launcher'
 import { joinPath, libraryHref, parentPath, sortEntries, startPath, type Entry, type Order } from '../lib/library'
 import { formatDate } from '../lib/time'
 
-const ORDERS: { id: Order; name: string }[] = [
-  { id: 'new', name: '新しい順' },
-  { id: 'name', name: '名前順' },
+/** ボタンは組ごとに1つ。選んでいるボタンをもう一度押すと、逆の順になる */
+const ORDERS: { id: Order; name: string }[][] = [
+  [{ id: 'new', name: '新しい順' }, { id: 'old', name: '古い順' }],
+  [{ id: 'name', name: '名前順' }, { id: 'nameDesc', name: '名前逆順' }],
 ]
 
 /**
@@ -65,9 +66,13 @@ export function LibraryView({ path: requested }: { path: string | null }) {
           ))}
         </h2>
         <span className="space" />
-        {ORDERS.map((o) => (
-          <button key={o.id} type="button" aria-pressed={order === o.id} onClick={() => setOrder(o.id)}>{o.name}</button>
-        ))}
+        {ORDERS.map(([first, reverse]) => {
+          const shown = order === reverse.id ? reverse : first
+          return (
+            <button key={first.id} type="button" className="order" aria-pressed={order === shown.id}
+              onClick={() => setOrder(order === first.id ? reverse.id : first.id)}>{shown.name}</button>
+          )
+        })}
       </div>
       <div className="scroll" ref={scroll}>
         {here?.error && (

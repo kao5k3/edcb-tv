@@ -12,8 +12,16 @@ describe('sortEntries', () => {
     expect(names(sortEntries(list, 'new'))).toEqual(['b', 'c', 'a #9', 'a #10'])
   })
 
+  it('古い順。時刻が同じものは名前順', () => {
+    expect(names(sortEntries(list, 'old'))).toEqual(['a #9', 'a #10', 'c', 'b'])
+  })
+
   it('名前順', () => {
     expect(names(sortEntries(list, 'name'))).toEqual(['a #9', 'a #10', 'b', 'c'])
+  })
+
+  it('名前逆順', () => {
+    expect(names(sortEntries(list, 'nameDesc'))).toEqual(['c', 'b', 'a #10', 'a #9'])
   })
 })
 

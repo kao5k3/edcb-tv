@@ -72,6 +72,10 @@ button:disabled {
 .toolbar .space {
   flex: 1;
 }
+/* 並び順の名前が変わっても、ボタンの位置が動かない幅にする */
+.toolbar button.order {
+  min-width: 8.5rem;
+}
 .tabs button,
 .days button {
   flex: 1;
