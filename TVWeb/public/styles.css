@@ -315,7 +315,7 @@ button.program.disabled,
 }
 .reserves li {
   display: grid;
-  grid-template-columns: 10rem 1fr;
+  grid-template-columns: 10rem minmax(0, 1fr);
   gap: 0.8rem;
   align-items: center;
   width: 100%;
@@ -327,7 +327,7 @@ button.program.disabled,
 }
 .reserves button.row {
   display: grid;
-  grid-template-columns: 17rem 12rem 1fr 7rem;
+  grid-template-columns: 17rem 12rem minmax(0, 1fr) 7rem;
   gap: 0.8rem;
   align-items: center;
   padding: 0.6rem 1.6rem 0.6rem 0.4rem;
@@ -345,9 +345,13 @@ button.program.disabled,
 .reserves button.badge:hover {
   outline: 3px solid #6ea0ff;
 }
+/* 予約一覧・録画結果・検索の長い番組名は、1行に収めて ... にする */
 .reserves .title {
   min-height: 0;
   font-size: 1.1rem;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .recorded .badge {
   justify-self: stretch;
@@ -536,10 +540,10 @@ button.toggle[aria-pressed="true"] {
   flex-direction: column;
 }
 .keyword ul.recorded li {
-  grid-template-columns: 8rem 1fr;
+  grid-template-columns: 8rem minmax(0, 1fr);
 }
 .keyword ul.recorded button.row {
-  grid-template-columns: 15rem 10rem 1fr;
+  grid-template-columns: 15rem 10rem minmax(0, 1fr);
 }
 .source {
   color: #b8c4d4;
