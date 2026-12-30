@@ -137,11 +137,6 @@ progress {
   min-height: 0;
   display: flex;
 }
-.page {
-  border-radius: 0;
-  padding: 0 0.7rem;
-  font-size: 1.6rem;
-}
 .guide {
   display: flex;
   align-items: flex-start;

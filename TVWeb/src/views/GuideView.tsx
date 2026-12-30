@@ -6,6 +6,7 @@ import { genre, layoutGuide, networkTab, type Block } from '../lib/guide'
 import { eventKey, reserveState, reservesByEvent, stateLabel } from '../lib/reserves'
 import { addDays, epgDayStart, epgRangeQuery, formatDate, formatTime } from '../lib/time'
 import { useDragScroll } from '../useDragScroll'
+import { useEdgePaging } from '../useEdgePaging'
 import { useNow, type Reserves } from '../useReserves'
 import { useTab } from '../useTab'
 
@@ -137,8 +138,8 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownKey])
 
-  const page = (direction: number) =>
-    scroll.current?.scrollBy({ left: direction * scroll.current.clientWidth * 0.8, behavior: 'smooth' })
+  const edge = useEdgePaging((direction) =>
+    scroll.current?.scrollBy({ left: direction * scroll.current.clientWidth * 0.8, behavior: 'smooth' }))
 
   const open = (service: Service, { program, start, end }: Block) =>
     setTarget({
@@ -184,8 +185,7 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
       {error && <p className="message">番組の情報を取得できません。（{error}）</p>}
       {!columns && !error && <p className="message">読み込んでいます…</p>}
       {columns && (
-        <div className="guide-area">
-          <button type="button" className="page" aria-label="左へ" onClick={() => page(-1)}>◀</button>
+        <div className="guide-area" {...edge}>
           <div className="guide scroll" ref={scroll} {...drag}>
             <div className="hours">
               <div className="head" />
@@ -223,7 +223,6 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
               </div>
             ))}
           </div>
-          <button type="button" className="page" aria-label="右へ" onClick={() => page(1)}>▶</button>
         </div>
       )}
       {target && <ProgramDialog target={target} reserves={reserves} now={now} onClose={() => setTarget(undefined)} />}
