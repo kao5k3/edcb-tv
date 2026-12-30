@@ -7,6 +7,7 @@ import { eventKey, reserveState, reservesByEvent, stateLabel } from '../lib/rese
 import { addDays, epgDayStart, epgRangeQuery, formatDate, formatTime } from '../lib/time'
 import { useDragScroll } from '../useDragScroll'
 import { useNow, type Reserves } from '../useReserves'
+import { useTab } from '../useTab'
 
 /** 表の始まり（4時）からの時間 */
 const JUMPS = [
@@ -31,7 +32,7 @@ interface Column {
 export function GuideView({ config, reserves }: { config: AppConfig; reserves: Reserves }) {
   const now = useNow()
   const today = epgDayStart(now)
-  const [tab, setTab] = useState(0)
+  const [tab, setTab] = useTab(config)
   const [offset, setOffset] = useState(0)
   /** 週間表示している局。undefined なら1日の番組表 */
   const [week, setWeek] = useState<string>()

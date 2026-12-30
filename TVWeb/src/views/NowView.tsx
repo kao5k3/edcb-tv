@@ -4,11 +4,12 @@ import { ChannelCard } from '../components/ChannelCard'
 import type { AppConfig } from '../config'
 import { pickOnAir } from '../lib/programs'
 import { epgRangeQuery } from '../lib/time'
+import { useTab } from '../useTab'
 
 const TICK = 15000
 
 export function NowView({ config }: { config: AppConfig }) {
-  const [tab, setTab] = useState(0)
+  const [tab, setTab] = useTab(config)
   const [services, setServices] = useState<Map<string, Service>>()
   const [programs, setPrograms] = useState<Program[]>([])
   const [now, setNow] = useState(Date.now)
