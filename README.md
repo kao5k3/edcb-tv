@@ -69,6 +69,18 @@ npm run build
 
 ブラウザーは Edge、なければ Chrome を使います（`config.ini` の `BrowserPath` で指定もできます）。
 
+### 電源を入れたときと復帰したときに「テレビ」の画面を出す（再生PCだけ）
+
+`install.bat` のあとで、`autostart-install.bat` をダブルクリックします。開発PCでは実行しません。
+
+- ログオンしたときとスリープから復帰したときに、デスクトップの「テレビ」アイコンと同じ動作をするように、
+  タスク スケジューラに「TVLauncher autostart」を登録します（TVTest は起動しません）。
+- 電源を入れただけで出るようにするには、Windows の自動サインインを設定します。
+
+解除するには、`autostart-uninstall.bat` をダブルクリックします。タスク スケジューラを開き、
+「タスク スケジューラ ライブラリ」の「TVLauncher autostart」を削除しても同じです。
+`uninstall.ps1` でも解除されます。
+
 ### 別の PC に入れる
 
 1. TVTest で視聴できる状態にします。
@@ -77,7 +89,7 @@ npm run build
    地デジと BS・CS で BonDriver が分かれている場合は、`BonDriver=地デジ用,BS・CS用` の順に
    カンマで区切って書きます。「−」「＋」ボタンは、開いている BonDriver の中で局を切り替えます。
    `StartUrl` は HTTPS（ポート 5511）にします。その PC に録画PCの証明書の登録が必要です。
-4. コピーしたフォルダの `install.bat` をダブルクリックします。
+4. コピーしたフォルダの `install.bat` をダブルクリックします。再生PCでは `autostart-install.bat` も実行します。
 
 初めて番組をクリックすると、ブラウザーが「TVLauncher を開きますか」と確認します。
 「常に許可する」の欄があれば、チェックを入れてから開きます。
