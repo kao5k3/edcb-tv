@@ -96,8 +96,11 @@ namespace TVLauncher
             {
                 if (!first) return;
                 CloseButton.SetProcessDPIAware();
+                // 前後へ移動するボタンは、操作を送れる MPC-BE だけ
+                bool withSkipButtons = name == "Player" && IsOn(config, "SkipButtons")
+                    && Path.GetFileName(path).StartsWith("mpc-be", StringComparison.OrdinalIgnoreCase);
                 using (CloseButton button = new CloseButton(path, Number(config, "CloseButtonShowDistance", 100),
-                    Number(config, "CloseButtonHideMs", 750), openNow, openGuide, withChannelButtons, fullscreenOnly))
+                    Number(config, "CloseButtonHideMs", 750), openNow, openGuide, withChannelButtons, fullscreenOnly, withSkipButtons))
                 {
                     button.Start();
                     Application.Run();

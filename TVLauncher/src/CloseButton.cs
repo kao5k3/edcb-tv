@@ -5,11 +5,12 @@ using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace TVLauncher
 {
     // TVTest の手前に出す「番組表」、「−」「＋」（チャンネル切り替え）、「戻る」、「とじる」ボタン。
-    // 再生ソフトでは、全画面のときに「とじる」だけを出す。
+    // 再生ソフトでは、全画面のときに「とじる」を出す。MPC-BE なら、その左に前後へ移動するボタンも出す。
     // マウスが右上の近くに入ると出て、そこから出るか、しばらく止めると消える。相手が終了したら自分も終了する。
     sealed class CloseButton : Form
     {
@@ -53,7 +54,7 @@ namespace TVLauncher
         bool seen;
 
         public CloseButton(string targetPath, int showDistance, int hideAfterMs, Action openNow, Action openGuide,
-            bool withChannelButtons, bool fullscreenOnly)
+            bool withChannelButtons, bool fullscreenOnly, bool withSkipButtons)
         {
             this.fullscreenOnly = fullscreenOnly;
             this.showDistance = showDistance;
@@ -70,6 +71,13 @@ namespace TVLauncher
             {
                 AddLeftButton("−", gray, 9, delegate { SendKey(0x25 /* 左 */, 0x4B); });
                 AddLeftButton("＋", gray, 9, delegate { SendKey(0x27 /* 右 */, 0x4D); });
+            }
+            if (withSkipButtons)
+            {
+                // MPC-BE の「大きく移動」と同じ操作を送る
+                int seconds = SkipSeconds();
+                AddLeftButton("−" + seconds + "秒", gray, 6, delegate { SendCommand(903 /* 後ろへ */); });
+                AddLeftButton("＋" + seconds + "秒", gray, 6, delegate { SendCommand(904 /* 前へ */); });
             }
             // 「戻る」の行き先は、画面の「放送中」
             if (openNow != null) AddPageButton("戻る", gray, openNow);
@@ -120,6 +128,18 @@ namespace TVLauncher
             long down = 1 | ((long)scanCode << 16) | (1L << 24);
             PostMessage(target, 0x0100 /* KEYDOWN */, new IntPtr(key), new IntPtr(down));
             PostMessage(target, 0x0101 /* KEYUP */, new IntPtr(key), new IntPtr(down | 0xC0000000L));
+        }
+
+        void SendCommand(int command)
+        {
+            PostMessage(target, 0x0111 /* COMMAND */, new IntPtr(command), IntPtr.Zero);
+        }
+
+        // ボタンに書く秒数。MPC-BE の「大きく移動」の設定（ミリ秒）で、読めなければ標準の 20 秒
+        static int SkipSeconds()
+        {
+            object value = Registry.GetValue(@"HKEY_CURRENT_USER\Software\MPC-BE\Settings", "JumpDistL", null);
+            return value is int ? (int)value / 1000 : 20;
         }
 
         // Form は作った直後には表示せず、タイマーだけを動かす
