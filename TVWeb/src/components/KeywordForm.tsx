@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  deleteReserve,
   addKeyword, getBatList, getDefaultRecSetting, getKeywords, getServices, saveKeyword, searchPrograms,
-  programDetail, serviceId, setReserveEnabled, type Keyword, type Program, type Reserve,
+  programDetail, serviceId, type Keyword, type Program, type Reserve,
 } from '../api/edcb'
 import { ChannelPicker } from '../components/ChannelPicker'
 import { ProgramDialog, type Target } from '../components/ProgramDialog'
+import { ReserveBadge } from '../components/ReserveBadge'
 import type { AppConfig } from '../config'
 import { genre, networkTab } from '../lib/guide'
 import {
   batName, conditionError, defaultBat, GENRES, KEEP_GENRE, readCondition, searchParams, WEEKDAYS, type Condition,
 } from '../lib/keyword'
-import { eventKey, isRecording, reserveState, reservesByEvent, stateLabel } from '../lib/reserves'
+import { eventKey, reservesByEvent, toggleReserve } from '../lib/reserves'
 import { formatDate, formatTime } from '../lib/time'
 import { useDebounced } from '../useDebounced'
 import { useNow, type Reserves } from '../useReserves'
@@ -155,20 +155,12 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
     }
   }
 
-  // 予約一覧のラベルと同じく、押すたびに有効と無効を切り替える。録画中は予約を削除して止める
   async function toggle(r: Reserve) {
-    const recording = isRecording(r, Date.now())
     setBusy(true)
     setMessage(undefined)
-    try {
-      if (recording) await deleteReserve(r.reserveID)
-      else await setReserveEnabled(r.reserveID, !r.recSetting.recEnabled)
-    } catch (e) {
-      setMessage(`「${r.title}」${recording ? 'の予約を削除' : 'を変更'}できませんでした。${(e as Error).message}`)
-    } finally {
-      await reserves.reload()
-      setBusy(false)
-    }
+    setMessage(await toggleReserve(r))
+    await reserves.reload()
+    setBusy(false)
   }
 
   const check = (label: string, checked: boolean, set: (on: boolean) => void) => (
@@ -277,22 +269,11 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
       <ul className="reserves recorded">
         {list.map(({ p, start }) => {
           const end = p.durationSecond === undefined ? undefined : start + p.durationSecond * 1000
-          const reserve = byEvent.get(eventKey(p))
-          const recording = !!reserve && isRecording(reserve, now)
-          const state = reserveState(reserve, end, now)
           const title = p.shortInfo?.event_name ?? ''
           const station = nameOf(serviceId(p))
           return (
             <li key={`${eventKey(p)}-${start}`}>
-              {reserve && stateLabel[state] ? (
-                <button type="button" className={`badge ${recording ? 'recording' : state}`} disabled={busy}
-                  title={recording ? '押すと予約を削除して録画を止めます' : reserve.recSetting.recEnabled ? '押すと「無効」にします' : '押すと録画予約にします'}
-                  onClick={() => toggle(reserve)}>
-                  {recording ? '録画中' : stateLabel[state]}
-                </button>
-              ) : (
-                <span className="badge" />
-              )}
+              <ReserveBadge reserve={byEvent.get(eventKey(p))} end={end} now={now} busy={busy} onToggle={toggle} />
               <button type="button" className="row"
                 onClick={() => setTarget({
                   ...p, title, station, start, end, fromSearch: true,

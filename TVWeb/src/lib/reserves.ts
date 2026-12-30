@@ -1,4 +1,4 @@
-import { serviceId, type Reserve, type ServiceKey } from '../api/edcb'
+import { deleteReserve, serviceId, setReserveEnabled, type Reserve, type ServiceKey } from '../api/edcb'
 
 export type ReserveState = 'none' | 'past' | 'reserved' | 'disabled' | 'partial' | 'shortage'
 
@@ -22,6 +22,22 @@ export function isRecording(reserve: Reserve, now: number): boolean {
   const start = Date.parse(reserve.startTime)
   return reserve.recSetting.recEnabled && reserve.overlapMode !== 2
     && start <= now && now < start + reserve.durationSecond * 1000
+}
+
+/**
+ * 有効と無効を切り替える。予約は消さないので、もう一度切り替えれば戻る。
+ * 録画中は、無効にすると録画結果に残らずバッチも動かないので、予約を削除して止める。
+ * できなかったときは、画面に出す文を返す
+ */
+export async function toggleReserve(r: Reserve): Promise<string | undefined> {
+  // 画面の表示より新しい時刻で判定する
+  const recording = isRecording(r, Date.now())
+  try {
+    if (recording) await deleteReserve(r.reserveID)
+    else await setReserveEnabled(r.reserveID, !r.recSetting.recEnabled)
+  } catch (e) {
+    return `「${r.title}」${recording ? 'の予約を削除' : 'を変更'}できませんでした。${(e as Error).message}`
+  }
 }
 
 export const isAutoReserve = (r: Reserve) => r.comment.startsWith('EPG自動予約')
