@@ -24,7 +24,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0TVLauncher\build.p
 if errorlevel 1 goto failed_root
 
 echo.
-echo OK: dist\TV and TVLauncher\bin\TVLauncher.exe
+echo OK: dist\TV and TVLauncher\TVLauncher.exe
 set result=0
 goto end
 

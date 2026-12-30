@@ -38,7 +38,7 @@ npm run channels -- "C:\TVTest\BonDriver_T.ch2" "C:\TVTest\BonDriver_S.ch2"
 
 ## ビルド
 
-`build.bat` をダブルクリックすると、画面（`dist\TV`）と TVLauncher（`TVLauncher\bin\TVLauncher.exe`）の
+`build.bat` をダブルクリックすると、画面（`dist\TV`）と TVLauncher（`TVLauncher\TVLauncher.exe`）の
 テストとビルドをまとめて実行します。インストールや、ほかの PC へのコピーはしません。
 先に `TVWeb/public/config.json` を作っておきます。
 
@@ -60,12 +60,14 @@ npm run build
 
 `TVLauncher` フォルダの `install.bat` をダブルクリックします。
 
-- `%LOCALAPPDATA%\TVLauncher` に exe と `config.ini` をコピーします。
+- `TVLauncher` フォルダに `TVLauncher.exe` を作ります。ほかの場所へはコピーしません。
 - 現在のユーザーに `tvlauncher://` を登録します。
 - デスクトップに「テレビ」のアイコンを作ります。アイコンは TVLauncher を起動し、ブラウザーを
   最大化して開きます（ブラウザーを直接起動すると、最大化されないことがあるためです）。
 
-`config.ini` を変えたら、もう一度実行します。解除は `uninstall.ps1` です。
+登録先はこのフォルダの exe です。フォルダは動かさない場所に置き、移動や改名をしたら
+`install.bat` を実行し直します（自動起動を登録している PC では、`autostart-install.bat` も実行し直します）。`config.ini` の変更は、次にボタンやリンクを使うときから反映します
+（`ShortcutName` を変えたときは、`install.bat` を実行し直します）。解除は `uninstall.ps1` です。
 
 ブラウザーは Edge、なければ Chrome を使います（`config.ini` の `BrowserPath` で指定もできます）。
 
@@ -98,7 +100,7 @@ npm run build
 
 | 変更した場所 | 手順 |
 |---|---|
-| `TVLauncher/` | `build.bat` → `TVLauncher` フォルダを再生PCへコピー → 再生PCで `install.bat` |
+| `TVLauncher/` | `build.bat` → 再生PCで TVTest と再生ソフトを閉じる → `TVLauncher` フォルダを再生PCへコピー → 再生PCで `install.bat` |
 | `TVWeb/` | `build.bat` → `dist\TV` の中身を録画PCの `HttpPublic\TV` へコピー → 「テレビ」の画面で F5 |
 
 - 再生PCで `config.ini` を変えている場合は、コピーで上書きしないようにします

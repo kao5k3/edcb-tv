@@ -29,26 +29,19 @@ if (-not $config.PlayerPath -or -not (Test-Path $config.PlayerPath)) {
 }
 
 & (Join-Path $PSScriptRoot 'build.ps1')
-$dest = Join-Path $env:LOCALAPPDATA 'TVLauncher'
-New-Item -ItemType Directory -Force $dest | Out-Null
-# 「とじる」ボタンが動いていると exe を上書きできないので止める
-Get-Process TVLauncher -ErrorAction SilentlyContinue | Where-Object Path -eq (Join-Path $dest 'TVLauncher.exe') |
-    ForEach-Object { $_ | Stop-Process; $_.WaitForExit() }
-Copy-Item (Join-Path $PSScriptRoot 'bin\TVLauncher.exe') -Destination $dest -Force
-# 「番組表」ボタンが使うので、見つけたブラウザーの場所を書いておく
-$lines = @(Get-Content $ini -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*BrowserPath\s*=' }) + "BrowserPath=$browser"
-Set-Content (Join-Path $dest 'config.ini') -Value $lines -Encoding UTF8
+# このフォルダの exe と config.ini を、そのまま使う
+$exe = Join-Path $PSScriptRoot 'TVLauncher.exe'
 
 $key = 'HKCU:\Software\Classes\tvlauncher'
 New-Item -Path "$key\shell\open\command" -Force | Out-Null
 Set-Item -Path $key -Value 'URL:TVLauncher'
 New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -Force | Out-Null
-Set-Item -Path "$key\shell\open\command" -Value "`"$dest\TVLauncher.exe`" `"%1`""
+Set-Item -Path "$key\shell\open\command" -Value "`"$exe`" `"%1`""
 
 $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) "$($config.ShortcutName).lnk"
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
 # ブラウザーを直接起動すると最大化されないことがあるので、TVLauncher から開く
-$shortcut.TargetPath = Join-Path $dest 'TVLauncher.exe'
+$shortcut.TargetPath = $exe
 $shortcut.Arguments = 'tvlauncher://home'
 $shortcut.IconLocation = "$browser,0"
 $shortcut.Save()

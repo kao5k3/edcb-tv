@@ -24,6 +24,9 @@ namespace TVLauncher
             {
                 Dictionary<string, string> config = ReadConfig(
                     Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.ini"));
+                string configured;
+                if (!config.TryGetValue("BrowserPath", out configured) || configured.Length == 0)
+                    config["BrowserPath"] = FindBrowser();
                 if (sleep)
                 {
                     Sleep(config);
@@ -75,6 +78,25 @@ namespace TVLauncher
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return 1;
             }
+        }
+
+        // BrowserPath が空のときに使うブラウザー。Edge、なければ Chrome（install.ps1 と同じ順）
+        static string FindBrowser()
+        {
+            const string edge = @"Microsoft\Edge\Application\msedge.exe";
+            const string chrome = @"Google\Chrome\Application\chrome.exe";
+            string[,] candidates = {
+                { "ProgramFiles(x86)", edge }, { "ProgramFiles", edge },
+                { "ProgramFiles", chrome }, { "ProgramFiles(x86)", chrome }, { "LOCALAPPDATA", chrome }
+            };
+            for (int i = 0; i < candidates.GetLength(0); i++)
+            {
+                string root = Environment.GetEnvironmentVariable(candidates[i, 0]);
+                if (string.IsNullOrEmpty(root)) continue;
+                string path = Path.Combine(root, candidates[i, 1]);
+                if (File.Exists(path)) return path;
+            }
+            return "";
         }
 
         // TVTest と再生ソフトを閉じてからスリープする。「テレビ」の画面を含め、ほかのアプリは閉じない

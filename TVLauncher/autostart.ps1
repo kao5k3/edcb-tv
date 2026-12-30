@@ -12,7 +12,7 @@ if ($Remove) {
     return
 }
 
-$exe = Join-Path $env:LOCALAPPDATA 'TVLauncher\TVLauncher.exe'
+$exe = Join-Path $PSScriptRoot 'TVLauncher.exe'
 if (-not (Test-Path $exe)) { throw '先に install.bat を実行してください。' }
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 
