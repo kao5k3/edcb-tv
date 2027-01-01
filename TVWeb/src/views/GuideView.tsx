@@ -10,9 +10,6 @@ import { useEdgePaging } from '../useEdgePaging'
 import { useNow, type Reserves } from '../useReserves'
 import { useTab } from '../useTab'
 
-/** 今日以外の日で最初に見せる時刻（6時）。表の始まり（4時）からの時間 */
-const MORNING = 2
-
 /** 週間表示の日数。API が一度に返せるのは 200 時間まで */
 const MAX_WEEK_DAYS = 8
 
@@ -121,10 +118,10 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
   }, [services, programs, key, week, weekDays, from, tab, config])
   const byEvent = useMemo(() => reservesByEvent(reserves.reserves ?? []), [reserves.reserves])
 
-  /** 現在時刻の少し前の、縦の位置 */
+  /** 現在時刻の少し前の、縦の位置。今日以外の表でも、同じ時刻の位置になる */
   const nowTop = () => ((Date.now() - today) / 60000 - 20) * ppm
 
-  // 表が出たら、今日と週間は現在時刻の少し前、他の日は朝から見せる
+  // 表が出たら、どの日も現在時刻の少し前から見せる
   const shownKey = columns ? key : undefined
   useEffect(() => {
     if (!shownKey) return
@@ -132,7 +129,7 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
       scroll.current?.scrollTo(back.current.left, back.current.top)
       back.current = undefined
     } else {
-      scroll.current?.scrollTo(0, week || offset === 0 ? nowTop() : MORNING * 60 * ppm)
+      scroll.current?.scrollTo(0, nowTop())
     }
     // 表示する内容が変わったときだけ動かす
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,8 +171,8 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
             <button key={i} type="button" aria-pressed={i === offset}
               onClick={() => {
                 setOffset(i)
-                // 今日を表示中に押したら、現在時刻に戻る（ほかの日からは、表が出たときに移る）
-                if (i === 0 && offset === 0) scroll.current?.scrollTo({ top: nowTop() })
+                // 表示中の日を押したら、現在時刻に戻る（ほかの日からは、表が出たときに移る）
+                if (i === offset) scroll.current?.scrollTo({ top: nowTop() })
               }}>
               {i === 0 ? '今日' : i === 1 ? '明日' : formatDate(addDays(today, i))}
             </button>
