@@ -10,7 +10,8 @@ import { ReserveBadge } from '../components/ReserveBadge'
 import type { AppConfig } from '../config'
 import { genre, networkTab } from '../lib/guide'
 import {
-  batName, conditionError, defaultBat, GENRES, KEEP_GENRE, readCondition, searchParams, WEEKDAYS, type Condition,
+  batName, conditionError, defaultBat, GENRES, KEEP_GENRE, readCondition, sameKeyword, searchParams, WEEKDAYS,
+  type Condition,
 } from '../lib/keyword'
 import { eventKey, reservesByEvent, toggleReserve } from '../lib/reserves'
 import { formatDate, formatTime } from '../lib/time'
@@ -130,10 +131,8 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
     setMessage(undefined)
     try {
       const key = typedKey.trim()
-      const same = (await getKeywords()).some(
-        (k) => k.dataID !== original?.dataID && k.searchInfo.andKey === key && k.searchInfo.regExpFlag === regExp,
-      )
-      if (same && !original) setMessage('同じキーワードがすでに登録されています。')
+      const same = !original && (await getKeywords()).some((k) => sameKeyword(condition, k.searchInfo))
+      if (same) setMessage('キーワード、ジャンル、放送局、時間帯が同じ予約が、すでに登録されています。')
       else {
         const body = searchParams(condition, original?.searchInfo)
         // メモは検索に関係ないので、保存するときに入れる（空にすると消える）

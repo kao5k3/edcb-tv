@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { recSettingParams, type RecSetting, type SearchInfo } from '../api/edcb'
-import { conditionError, dateList, defaultBat, keywordFromTitle, keywordHref, notKey, readCondition, searchParams, splitAlternatives, type Condition } from './keyword'
+import { conditionError, dateList, defaultBat, keywordFromTitle, keywordHref, notKey, readCondition, sameKeyword, searchParams, splitAlternatives, type Condition } from './keyword'
 
 const base: Condition = {
   andKey: 'ブラタモリ', notWords: '', noRerun: true, titleOnly: true, regExp: false, services: ['1-2-3', '4-5-6'], genre: '',
@@ -55,6 +55,36 @@ describe('登録済みの内容', () => {
     expect(c.keepDates).toBe(true)
     expect(searchParams({ ...c, noRerun: false }, odd).get('dateList')).toBe('日-20:00-月-3:00,月-19:00-火-3:00')
     expect(searchParams({ ...c, keepDates: false }, odd).get('dateList')).toBe('')
+  })
+})
+
+describe('同じ予約かどうか', () => {
+  // 月曜と火曜の 9:00〜10:00、ドラマ
+  const saved: SearchInfo = {
+    ...info, andKey: 'ブラタモリ', notKey: '[再]', regExpFlag: false, serviceList: [{ onid: 4, tsid: 5, sid: 6 }, { onid: 1, tsid: 2, sid: 3 }],
+    dateList: [2, 1].map((d) => ({ startDayOfWeek: d, startHour: 9, startMin: 0, endDayOfWeek: d, endHour: 10, endMin: 0 })),
+  }
+  const same: Condition = {
+    ...base, andKey: ' ブラタモリ ', genre: '3', days: base.days.map((_, i) => i === 1 || i === 2),
+    useTime: true, from: '09:00', to: '10:00',
+  }
+  it('キーワード、正規表現、ジャンル、放送局、曜日・時間帯がすべて同じ', () => {
+    expect(sameKeyword(same, saved)).toBe(true)
+    expect(sameKeyword({ ...same, notWords: 'ナビ', noRerun: false, titleOnly: false }, saved)).toBe(true)
+  })
+  it('どれかが違えば別の予約', () => {
+    const others: Partial<Condition>[] = [
+      { andKey: 'タモリ' }, { regExp: true }, { genre: '5' }, { genre: '' }, { services: ['1-2-3'] },
+      { days: base.days }, { from: '09:30' }, { useTime: false },
+    ]
+    for (const other of others) expect(sameKeyword({ ...same, ...other }, saved)).toBe(false)
+  })
+  it('画面で表せない指定は、指定なしとは別', () => {
+    const any = { ...same, genre: '', days: base.days, useTime: false }
+    const plain = { ...saved, contentList: [], dateList: [] }
+    expect(sameKeyword(any, plain)).toBe(true)
+    expect(sameKeyword(any, { ...plain, contentList: [{ content_nibble: 0x0600 }] })).toBe(false)
+    expect(sameKeyword(any, { ...plain, dateList: saved.dateList, notDateFlag: true })).toBe(false)
   })
 })
 

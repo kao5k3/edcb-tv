@@ -147,6 +147,19 @@ export function readCondition(s: SearchInfo): Condition {
   }
 }
 
+/**
+ * 条件 c が、登録済み s と同じ予約になるか。
+ * 見るのはキーワード、正規表現、ジャンル、放送局、曜日・時間帯だけ（NGワードなどが違っても同じとみなす）
+ */
+export function sameKeyword(c: Condition, s: SearchInfo): boolean {
+  const key = (v: Condition) => JSON.stringify([
+    v.andKey.trim(), v.regExp, v.genre, [...v.services].sort(), dateList(v.days, v.useTime, v.from, v.to),
+  ])
+  const before = readCondition(s)
+  // 画面で表せない曜日・時間帯の指定は、新しく入れる条件と同じにならない
+  return !before.keepDates && key(before) === key(c)
+}
+
 /** SearchEvent と SetAutoAdd に共通の検索条件。base は変更前の登録内容 */
 export function searchParams(c: Condition, base?: SearchInfo): URLSearchParams {
   const before = base && readCondition(base)
