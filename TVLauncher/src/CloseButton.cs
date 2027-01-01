@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 namespace TVLauncher
 {
-    // TVTest の手前に出す「番組表」、「−」「＋」（チャンネル切り替え）、「戻る」、「とじる」ボタン。
+    // TVTest の手前に出す「番組表」、「−」「＋」（チャンネル切り替え）、「とじる」ボタン。
     // 再生ソフトでは、全画面のときに「とじる」を出す。MPC-BE なら、その左に前後へ移動するボタンも出す。
     // マウスが右上の近くに入ると出て、そこから出るか、しばらく止めると消える。相手が終了したら自分も終了する。
     sealed class CloseButton : Form
@@ -66,7 +66,7 @@ namespace TVLauncher
             AutoScaleMode = AutoScaleMode.None;
 
             Color gray = Color.FromArgb(50, 60, 72);
-            if (openGuide != null) AddPageButton("番組表", gray, openGuide);
+            if (openGuide != null) AddLeftButton("番組表", gray, 6, delegate { OpenPage(openGuide); });
             if (withChannelButtons)
             {
                 AddLeftButton("−", gray, 9, delegate { SendKey(0x25 /* 左 */, 0x4B); });
@@ -79,9 +79,11 @@ namespace TVLauncher
                 AddLeftButton("−" + back + "秒", gray, 6, delegate { SendCommand(901 /* 後ろへ */); });
                 AddLeftButton("＋" + forward + "秒", gray, 6, delegate { SendCommand(904 /* 前へ */); });
             }
-            // 「戻る」の行き先は、画面の「放送中」
-            if (openNow != null) AddPageButton("戻る", gray, openNow);
-            closeButton = AddButton("× とじる", Color.FromArgb(196, 43, 28), CloseTarget);
+            // TVTest の「とじる」は、TVTest を終了せずに画面の「放送中」を手前に開く。
+            // 再生ソフトと、画面を開けないときは、相手を閉じる
+            Action close = CloseTarget;
+            if (openNow != null) close = delegate { OpenPage(openNow); };
+            closeButton = AddButton("× とじる", Color.FromArgb(196, 43, 28), close);
 
             timer.Interval = 100;
             timer.Tick += delegate { Watch(); };
@@ -111,15 +113,12 @@ namespace TVLauncher
             leftButtons.Add(button);
         }
 
-        // TVTest は終了せず、「テレビ」の画面を手前に出すボタン
-        void AddPageButton(string text, Color color, Action open)
+        // TVTest は終了せず、「テレビ」の画面を手前に出す
+        void OpenPage(Action open)
         {
-            AddLeftButton(text, color, 6, delegate
-            {
-                Hide();
-                sinceMove.Reset();
-                open();
-            });
+            Hide();
+            sinceMove.Reset();
+            open();
         }
 
         // TVTest の左右キーと同じ操作を送る

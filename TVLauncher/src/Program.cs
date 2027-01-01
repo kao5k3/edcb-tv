@@ -68,8 +68,7 @@ namespace TVLauncher
                     if (config.TryGetValue("BrowserPath", out browser) && File.Exists(browser)
                         && config.TryGetValue("StartUrl", out url) && url.Length > 0)
                     {
-                        if (IsOn(config, "BackButton"))
-                            openNow = delegate { Windows.OpenView(browser, url, tvtest, "#now"); };
+                        openNow = delegate { Windows.OpenView(browser, url, tvtest, "#now"); };
                         if (IsOn(config, "ProgramGuideButton"))
                             openGuide = delegate { Windows.OpenView(browser, url, tvtest, "#guide"); };
                     }
