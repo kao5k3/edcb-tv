@@ -43,8 +43,8 @@ namespace TVLauncher
             BackColor = Color.FromArgb(20, 26, 34);
             KeyPreview = true;
 
-            AddText(idle ? "操作がないので、パソコンをスリープします\nマウスを動かすとやめます"
-                    : "パソコンをスリープします\nマウスの電源を切ってください",
+            AddText(idle ? "操作がないのでスリープします\nマウスを動かすとやめます"
+                    : "スリープします\nマウスの電源を切ってください",
                 height / 18, new Rectangle(0, height / 6, width, height / 5));
             count = AddText(seconds.ToString(), height / 4, new Rectangle(0, height * 2 / 5, width, height * 3 / 10));
             Label cancel = AddText("× キャンセル", height / 24,
