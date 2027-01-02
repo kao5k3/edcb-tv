@@ -13,16 +13,21 @@ local function delete(id,withFile)
     if ext~='.ts' and ext~='.m2ts' and ext~='.mp4' and ext~='.mpg' then
       return {err='動画ではないファイルは消せません'}
     end
+    -- .ts がなく、同じ名前の .mp4 があるときは、画面に出している .mp4 を消す（recfile.lua と同じ判定）
+    local target=path
+    local base=path:match('^(.*)%.[Tt][Ss]$')
+    if base and not edcb.FindFile(path,1) and edcb.FindFile(base..'.mp4',1) then target=base..'.mp4' end
     -- 同じ名前で録り直すと、古い録画結果が新しいファイルを指すことがある。そのファイルは消さない
     for i,v in ipairs(edcb.GetRecFileInfoBasic()) do
-      if v.id~=ri.id and v.recFilePath:lower()==path:lower() then
+      local other=v.recFilePath:lower()
+      if v.id~=ri.id and (other==path:lower() or other==target:lower()) then
         return {err='ほかの録画結果も同じファイルを指しているため、ファイルは消せません。「コンテンツも削除する」を外すと、録画結果だけ削除できます'}
       end
     end
     -- 移動や削除で、もう無いときは、録画結果だけ削除する
-    if edcb.FindFile(path,1) then
-      edcb.os.remove(path)
-      if edcb.FindFile(path,1) then
+    if edcb.FindFile(target,1) then
+      edcb.os.remove(target)
+      if edcb.FindFile(target,1) then
         return {err='ファイルを削除できませんでした。再生中ではありませんか'}
       end
       -- 番組情報とエラーの記録（あれば）

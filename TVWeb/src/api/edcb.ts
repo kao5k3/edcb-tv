@@ -105,12 +105,23 @@ export async function deleteRecorded(id: number, withFile: boolean): Promise<voi
   if (!result?.success) throw new Error(result?.err ?? `録画PCの応答が異常です (${res.status})`)
 }
 
-/** 1件の番組の説明と、録画ファイルが今あるか */
-export async function getRecordedInfo(id: number): Promise<{ info: string; hasFile: boolean }> {
+/** .ts がなく代わりの .mp4 があれば、そのパス。確認できないときは undefined */
+async function getMp4Path(id: number): Promise<string | undefined> {
+  try {
+    const res = await fetch(`./recfile.lua?id=${id}`, { cache: 'no-store', signal: AbortSignal.timeout(20000) })
+    return ((await res.json()) as { path?: string }).path || undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** 1件の番組の説明と、録画ファイルが今あるか。mp4Path は .ts の代わりに再生するファイル */
+export async function getRecordedInfo(id: number): Promise<{ info: string; hasFile: boolean; mp4Path?: string }> {
   const body = (await request(`EnumRecInfo?json=1&id=${id}`)) as { programInfo?: string; meta?: unknown; err?: string }
   if (body.err) throw new Error(body.err)
   // meta は、録画PCがファイルを開けたときだけ付く
-  return { info: body.programInfo ?? '', hasFile: body.meta !== undefined }
+  const mp4Path = body.meta === undefined ? await getMp4Path(id) : undefined
+  return { info: body.programInfo ?? '', hasFile: body.meta !== undefined || !!mp4Path, mp4Path }
 }
 
 /** EDCB の録画設定。プリセットの内容をそのまま登録に使う */

@@ -14,6 +14,8 @@ export function RecordedDialog({ recorded, onClose, onDeleted }: {
   const [info, setInfo] = useState<string>()
   /** 録画ファイルが今あるか。undefined は確認中 */
   const [hasFile, setHasFile] = useState(recorded.recFilePath ? undefined : false)
+  /** .ts の代わりに再生する .mp4。TVLauncher も同じように選ぶ */
+  const [mp4Path, setMp4Path] = useState<string>()
   const [confirming, setConfirming] = useState(false)
   const [withFile, setWithFile] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -26,6 +28,7 @@ export function RecordedDialog({ recorded, onClose, onDeleted }: {
       (r) => {
         setInfo(r.info)
         setHasFile(r.hasFile)
+        setMp4Path(r.mp4Path)
       },
       (e: Error) => {
         setInfo(`番組の説明を取得できません。（${e.message}）`)
@@ -65,7 +68,7 @@ export function RecordedDialog({ recorded, onClose, onDeleted }: {
       <p className={`badge ${state}`}>{recordedLabel[state]}</p>
       {state !== 'done' && <p>{recorded.comment}</p>}
       {info && <p className="detail">{info}</p>}
-      {recorded.recFilePath && <p className="file">{recorded.recFilePath}</p>}
+      {recorded.recFilePath && <p className="file">{mp4Path ?? recorded.recFilePath}</p>}
       {hasFile === false && <p className="result">録画ファイルがありません（移動か削除されています）。</p>}
       <div className="actions">
         {hasFile

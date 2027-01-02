@@ -19,7 +19,7 @@ namespace TVLauncher
                 Program.Get(config, "RecordedPathFrom"), Program.Get(config, "RecordedPathTo"));
             if (path == null)
                 throw new InvalidDataException("録画ファイルの場所が、config.ini の RecordedPathFrom の外にあります。\n" + recorded);
-            Start(config, player, path);
+            Start(config, player, RecordedPath.PreferExisting(path));
         }
 
         // ライブラリで選んだファイルを再生する

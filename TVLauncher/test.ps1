@@ -54,6 +54,20 @@ Test-Map 'D:\Videos\a.exe' $null
 Test-Map 'D:\Videos\a".ts' $null
 Test-Map 'C:\a.ts' $null
 
+$dir = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
+$null = New-Item -ItemType Directory $dir
+foreach ($name in 'both.ts', 'both.mp4', 'only [1].mp4', 'a.m2ts.mp4') { $null = New-Item -ItemType File -Path $dir -Name $name }
+function Test-Prefer($name, $expected) {
+    $actual = [TVLauncher.RecordedPath]::PreferExisting("$dir\$name")
+    if ($actual -cne "$dir\$expected") { "NG (mp4 の代替): $name -> $actual"; $script:failed++ }
+}
+Test-Prefer 'both.ts' 'both.ts'
+Test-Prefer 'only [1].ts' 'only [1].mp4'
+Test-Prefer 'only [1].TS' 'only [1].mp4'
+Test-Prefer 'none.ts' 'none.ts'
+Test-Prefer 'a.m2ts' 'a.m2ts'
+Remove-Item -LiteralPath $dir -Recurse -Force
+
 function Test-BonDriver($setting, $nid, $expected) {
     $actual = [TVLauncher.BonDriver]::Choose($setting, $nid)
     if ($actual -cne $expected) { "NG (BonDriver): $setting $nid -> $actual"; $script:failed++ }
@@ -68,4 +82,4 @@ foreach ($bad in '', ',', 'a,b,c') {
 }
 
 if ($failed) { throw "$failed 件失敗" }
-"OK: $($ok.Count + $ng.Count + 2 + $ngPlay.Count + 2 + $ngHome.Count + 2 + $ngSleep.Count + 1 + $ngFile.Count + 12 + 7 + 12) 件"
+"OK: $($ok.Count + $ng.Count + 2 + $ngPlay.Count + 2 + $ngHome.Count + 2 + $ngSleep.Count + 1 + $ngFile.Count + 12 + 7 + 5 + 12) 件"

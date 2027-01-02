@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Text.RegularExpressions;
 
 namespace TVLauncher
@@ -134,6 +135,14 @@ namespace TVLauncher
             if (rest.IndexOf('"') >= 0) return null;
             if (!Regex.IsMatch(rest, @"\.(ts|m2ts|mp4|mkv)\z", RegexOptions.IgnoreCase)) return null;
             return to + rest;
+        }
+
+        // .ts がなく、同じ場所に同じ名前の .mp4 があれば、そちらにする
+        public static string PreferExisting(string path)
+        {
+            if (!path.EndsWith(".ts", StringComparison.OrdinalIgnoreCase) || File.Exists(path)) return path;
+            string mp4 = path.Substring(0, path.Length - 3) + ".mp4";
+            return File.Exists(mp4) ? mp4 : path;
         }
     }
 }
