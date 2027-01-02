@@ -13,11 +13,11 @@ if (-not $config.TVTestPath -or -not (Test-Path $config.TVTestPath)) { throw "co
 $browser = $config.BrowserPath
 if (-not $browser) {
     $browser = @(
-        foreach ($root in ${env:ProgramFiles(x86)}, $env:ProgramFiles) {
-            if ($root) { Join-Path $root 'Microsoft\Edge\Application\msedge.exe' }
+        foreach ($dir in ${env:ProgramFiles(x86)}, $env:ProgramFiles) {
+            if ($dir) { Join-Path $dir 'Microsoft\Edge\Application\msedge.exe' }
         }
-        foreach ($root in $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) {
-            if ($root) { Join-Path $root 'Google\Chrome\Application\chrome.exe' }
+        foreach ($dir in $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) {
+            if ($dir) { Join-Path $dir 'Google\Chrome\Application\chrome.exe' }
         }
     ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
