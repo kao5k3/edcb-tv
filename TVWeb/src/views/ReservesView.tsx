@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Reserve } from '../api/edcb'
 import { ProgramDialog, type Target } from '../components/ProgramDialog'
 import { ReserveBadge } from '../components/ReserveBadge'
+import { StationLogo } from '../components/StationLogo'
 import { isAutoReserve, toggleReserve } from '../lib/reserves'
 import { formatDate, formatTime } from '../lib/time'
 import { useNow, type Reserves } from '../useReserves'
@@ -51,7 +52,7 @@ export function ReservesView({ reserves }: { reserves: Reserves }) {
             <button type="button" className="row"
               onClick={() => setTarget(toTarget(r))}>
               <span className="when">{formatDate(start)} {formatTime(start)} 〜 {formatTime(end)}</span>
-              <span className="station">{r.stationName}</span>
+              <span className="station"><StationLogo service={r} />{r.stationName}</span>
               <span className="title">{r.title}</span>
               <span className="source">{isAutoReserve(r) ? 'キーワード' : ''}</span>
             </button>

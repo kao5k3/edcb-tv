@@ -7,6 +7,7 @@ import { ChannelPicker } from '../components/ChannelPicker'
 import { Dialog } from '../components/Dialog'
 import { ProgramDialog, type Target } from '../components/ProgramDialog'
 import { ReserveBadge } from '../components/ReserveBadge'
+import { StationLogo } from '../components/StationLogo'
 import type { AppConfig } from '../config'
 import { genre, networkTab } from '../lib/guide'
 import {
@@ -280,7 +281,7 @@ export function KeywordForm({ config, reserves, params, original, onSaved }: {
                   detail: programDetail(p),
                 })}>
                 <span className="when">{formatDate(start)} {formatTime(start)} 〜 {end !== undefined && formatTime(end)}</span>
-                <span className="station">{station}</span>
+                <span className="station"><StationLogo service={p} />{station}</span>
                 <span className="title">{title}</span>
               </button>
             </li>

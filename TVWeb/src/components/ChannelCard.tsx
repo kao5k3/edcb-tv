@@ -1,4 +1,5 @@
-import { logoUrl, type Service } from '../api/edcb'
+import type { Service } from '../api/edcb'
+import { StationLogo } from './StationLogo'
 import { liveUrl } from '../lib/launcher'
 import type { OnAir } from '../lib/programs'
 import { formatTime } from '../lib/time'
@@ -7,8 +8,7 @@ export function ChannelCard({ service, onAir, now }: { service: Service; onAir?:
   return (
     <a className="card" href={liveUrl(service)}>
       <span className="station">
-        {/* ロゴがない局では画像を隠す */}
-        <img src={logoUrl(service)} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+        <StationLogo service={service} />
         {service.service_name}
       </span>
       <span className="title">{onAir?.title || '番組情報なし'}</span>

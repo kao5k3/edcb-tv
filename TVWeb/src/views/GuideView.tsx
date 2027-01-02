@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { getPrograms, programDetail, getServicePrograms, getServices, logoUrl, serviceId, type Program, type Service } from '../api/edcb'
+import { getPrograms, programDetail, getServicePrograms, getServices, serviceId, type Program, type Service } from '../api/edcb'
 import { ProgramDialog, type Target } from '../components/ProgramDialog'
+import { StationLogo } from '../components/StationLogo'
 import type { AppConfig } from '../config'
 import { genre, layoutGuide, networkTab, type Block } from '../lib/guide'
 import { eventKey, reserveState, reservesByEvent, stateLabel } from '../lib/reserves'
@@ -82,9 +83,6 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
 
   const columns = useMemo(() => {
     if (!services || programs?.key !== key) return undefined
-    const logo = (s: Service) => (
-      <img src={logoUrl(s)} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
-    )
     if (week) {
       const service = services.get(week)
       if (!service) return []
@@ -109,7 +107,7 @@ export function GuideView({ config, reserves }: { config: AppConfig; reserves: R
             back.current = { key, left: scroll.current?.scrollLeft ?? 0, top: scroll.current?.scrollTop ?? 0 }
             setWeek(id)
           }}>
-          {logo(service)}
+          <StationLogo service={service} />
           {service.service_name}
         </button>
       )

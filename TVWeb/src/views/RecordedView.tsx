@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getRecorded, type Recorded } from '../api/edcb'
 import { RecordedDialog } from '../components/RecordedDialog'
+import { StationLogo } from '../components/StationLogo'
 import { recordedLabel, recordedState } from '../lib/recorded'
 import { formatDate, formatTime } from '../lib/time'
 
@@ -39,7 +40,7 @@ export function RecordedView() {
                 <span className="when">
                   {formatDate(start)} {formatTime(start)} 〜 {formatTime(start + r.durationSecond * 1000)}
                 </span>
-                <span className="station">{r.serviceName}</span>
+                <span className="station"><StationLogo service={r} />{r.serviceName}</span>
                 <span className="title">{r.title}</span>
               </button>
             </li>

@@ -80,7 +80,7 @@ export const programDetail = (p: Pick<Program, 'shortInfo' | 'extInfo'>) =>
 
 export const getReserves = () => getList<Reserve>('EnumReserveInfo?json=1')
 
-export interface Recorded {
+export interface Recorded extends ServiceKey {
   id: number
   title: string
   serviceName: string
