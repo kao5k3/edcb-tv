@@ -18,9 +18,9 @@ call npm run build
 if errorlevel 1 goto failed
 popd
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0TVLauncher\test.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0TVLauncher\scripts\test.ps1"
 if errorlevel 1 goto failed_root
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0TVLauncher\build.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0TVLauncher\scripts\build.ps1"
 if errorlevel 1 goto failed_root
 
 echo.

@@ -1,6 +1,7 @@
 ﻿# 再生PCに TVLauncher を入れる（現在のユーザーのみ。管理者権限は不要）。
 $ErrorActionPreference = 'Stop'
-$ini = Join-Path $PSScriptRoot 'config.ini'
+$root = Split-Path $PSScriptRoot
+$ini = Join-Path $root 'config.ini'
 if (-not (Test-Path $ini)) { throw 'config.sample.ini を config.ini にコピーして、内容を確認してください。' }
 $config = @{}
 foreach ($line in Get-Content $ini -Encoding UTF8) {
@@ -29,8 +30,8 @@ if (-not $config.PlayerPath -or -not (Test-Path $config.PlayerPath)) {
 }
 
 & (Join-Path $PSScriptRoot 'build.ps1')
-# このフォルダの exe と config.ini を、そのまま使う
-$exe = Join-Path $PSScriptRoot 'TVLauncher.exe'
+# TVLauncher フォルダの exe と config.ini を、そのまま使う
+$exe = Join-Path $root 'TVLauncher.exe'
 
 $key = 'HKCU:\Software\Classes\tvlauncher'
 New-Item -Path "$key\shell\open\command" -Force | Out-Null

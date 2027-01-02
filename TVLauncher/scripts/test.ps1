@@ -1,6 +1,6 @@
 ﻿# リンクの検査のテスト。TVTest は起動しない。
 $ErrorActionPreference = 'Stop'
-Add-Type -TypeDefinition (Get-Content (Join-Path $PSScriptRoot 'src\Request.cs') -Raw -Encoding UTF8)
+Add-Type -TypeDefinition (Get-Content (Join-Path (Split-Path $PSScriptRoot) 'src\Request.cs') -Raw -Encoding UTF8)
 $failed = 0
 $ok = 'tvlauncher://live/32736/32736/1024', 'tvlauncher://live/4/16592/141/'
 $ng = @(

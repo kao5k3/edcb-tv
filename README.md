@@ -67,7 +67,7 @@ npm run build
 
 登録先はこのフォルダの exe です。フォルダは動かさない場所に置き、移動や改名をしたら
 `install.bat` を実行し直します（自動起動を登録している PC では、`autostart-install.bat` も実行し直します）。`config.ini` の変更は、次にボタンやリンクを使うときから反映します
-（`ShortcutName` を変えたときは、`install.bat` を実行し直します）。解除は `uninstall.ps1` です。
+（`ShortcutName` を変えたときは、`install.bat` を実行し直します）。解除は `uninstall.bat` です。
 
 ブラウザーは Edge、なければ Chrome を使います（`config.ini` の `BrowserPath` で指定もできます）。
 
@@ -82,7 +82,7 @@ npm run build
 
 解除するには、`autostart-uninstall.bat` をダブルクリックします。タスク スケジューラを開き、
 「タスク スケジューラ ライブラリ」の「TVLauncher autostart」を削除しても同じです。
-`uninstall.ps1` でも解除されます。
+`uninstall.bat` でも解除されます。
 
 ### 別の PC に入れる
 
@@ -105,7 +105,7 @@ npm run build
 | `TVWeb/` | `build.bat` → `dist\TV` の中身を録画PCの `HttpPublic\TV` へコピー → 「テレビ」の画面で F5 |
 
 - `stop.bat` は、起動したままの exe（ボタンと監視）を止めます。`autostart-install.bat` で監視が再開します。
-  `ShortcutName` や `BrowserPath`、`install.ps1` を変えたときは、`autostart-install.bat` の前に
+  `ShortcutName` や `BrowserPath`、`scripts\install.ps1` を変えたときは、`autostart-install.bat` の前に
   `install.bat` も実行します。
 - TVTest の画面を開くボタンや電源ボタンの動きを変えたときは、`TVLauncher` を先に反映します。
 - 再生PCで `config.ini` を変えている場合は、コピーで上書きしないようにします
@@ -171,7 +171,7 @@ npm run build
   TVTest で視聴中の場合は、TVTest を閉じてから開きます。行を押した画面の「削除」で、
   録画結果を削除できます。「コンテンツも削除する」にチェックがあると、録画ファイルも消えます（元に戻せません）。
   - config.ini の PlayerPath（再生ソフト）、RecordedPathFrom（録画PC上の録画フォルダ）、
-    RecordedPathTo（このPCから見た同じフォルダ。共有フォルダ）を設定して、install.ps1 を実行します。
+    RecordedPathTo（このPCから見た同じフォルダ。共有フォルダ）を設定して、install.bat を実行します。
 - 「ライブラリ」では、録画PCの動画フォルダ（config.json の library.root）をたどって、.ts .mp4 .mpg を
   再生できます。行を押すとすぐに再生します。上のフォルダ名を押すと、その場所に移動します。並び順は新しい順（同じ時刻は名前順）で、名前順にも
   切り替えられます。選んでいるボタンをもう一度押すと、古い順・名前逆順になります。フォルダの新しさは、そのフォルダの直下が最後に変わった日時です。
@@ -197,7 +197,7 @@ npm run dev    # http://localhost:5173/TV/
 ```
 
 `/api` は `.env.local` の `EDCB_URL` に中継されます（見本は `.env.sample`）。
-TVLauncher のリンク検査のテストは `TVLauncher\test.ps1` です。
+TVLauncher のリンク検査のテストは `TVLauncher\scripts\test.ps1` です。
 
 ## ライセンス
 
